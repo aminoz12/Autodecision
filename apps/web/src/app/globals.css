@@ -7488,3 +7488,17 @@ a.sav-strip-item:hover { border-color: var(--clr-primary); color: var(--clr-prim
 
 /* Ticket : état du règlement sur les tickets de pointage (2026-11-12) */
 .tk-doc .tk-pay { margin: 4px 0; padding: 3px 4px; border: 1px solid #000; text-align: center; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; }
+
+/* Rappel des pièces à commander (2026-11-13) */
+.sr-add { padding-bottom: 14px; }
+.sr-add-row { display: grid; grid-template-columns: minmax(140px, 1fr) minmax(160px, 2fr) 80px minmax(160px, 2fr) auto; gap: 10px; align-items: end; padding: 0 16px; }
+.sr-add-row .od-field { margin: 0; }
+.sr-add-btn { height: 40px; white-space: nowrap; }
+.sr-actions { display: inline-flex; gap: 6px; }
+.sr-row--done td { opacity: 0.6; }
+.sr-row--done .od-ref { text-decoration: line-through; }
+.sr-show-done { margin-left: auto; }
+@media (max-width: 900px) {
+  .sr-add-row { grid-template-columns: 1fr 1fr; }
+  .sr-add-btn { grid-column: 1 / -1; }
+}

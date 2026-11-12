@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  PackagePlus,
+  ListTodo,
   Boxes,
   CarFront,
   ChartColumn,
@@ -36,7 +36,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { countByDestination, useNotifications } from "@/components/providers/NotificationsProvider";
 import { countRestockAlerts, RESTOCK_COUNT_EVENT } from "@/lib/data/saas";
-import { countRestockToShelve, SHELVE_COUNT_EVENT } from "@/lib/data/stock-shelving";
+import { countStockReminders, REMINDER_COUNT_EVENT } from "@/lib/data/stock-reminders";
 import { FEATURES } from "@/lib/features";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
@@ -45,7 +45,7 @@ type NavItem = { href: string; label: string; icon: LucideIcon };
 
 /** « Stock » counts the parts waiting in « Pièces à recommander », not notifications. */
 const STOCK_HREF = "/dashboard/stock";
-/** « À réintégrer pour le stock » counts the restock parts received and not yet on the shelf (2026-11-11). */
+/** « À réintégrer pour le stock » counts the references noted to order and not ordered yet (2026-11-13). */
 const SHELVE_HREF = "/dashboard/stock/reintegrer";
 type NavGroup = { label: string; items: NavItem[] };
 
@@ -63,7 +63,7 @@ const navGroups: NavGroup[] = [
     label: "Pièces",
     items: [
       { href: STOCK_HREF, label: "Stock", icon: Boxes },
-      { href: SHELVE_HREF, label: "À réintégrer pour le stock", icon: PackagePlus },
+      { href: SHELVE_HREF, label: "À réintégrer pour le stock", icon: ListTodo },
       { href: "/dashboard/recherche-piece", label: "Recherche pièce", icon: Search },
     ],
   },
@@ -193,7 +193,7 @@ export function Sidebar() {
         },
       );
     const refreshShelve = () =>
-      countRestockToShelve(createClient()).then(
+      countStockReminders(createClient(), orgId).then(
         (n) => {
           if (!cancelled) setShelveCount(n);
         },
@@ -216,12 +216,12 @@ export function Sidebar() {
       if (typeof n === "number") setShelveCount(n);
     };
     window.addEventListener(RESTOCK_COUNT_EVENT, onCount);
-    window.addEventListener(SHELVE_COUNT_EVENT, onShelveCount);
+    window.addEventListener(REMINDER_COUNT_EVENT, onShelveCount);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
       window.removeEventListener(RESTOCK_COUNT_EVENT, onCount);
-      window.removeEventListener(SHELVE_COUNT_EVENT, onShelveCount);
+      window.removeEventListener(REMINDER_COUNT_EVENT, onShelveCount);
     };
   }, [profile?.organization_id, pathname]);
 
@@ -304,7 +304,7 @@ export function Sidebar() {
                     item.href === STOCK_HREF
                       ? `${badge} pièce(s) à recommander`
                       : item.href === SHELVE_HREF
-                        ? `${badge} pièce(s) à ranger`
+                        ? `${badge} pièce(s) à commander (rappel)`
                         : `${badge} notification(s) non lue(s)`;
                   return (
                     <Link
