@@ -1,10 +1,10 @@
--- « À réintégrer pour le stock » = un rappel de pièces à commander (2026-11-13).
+-- « À réintégrer pour le stock » = un pense-bête de pièces à remettre en stock (2026-11-13).
 --
--- La première version (20261111010000) listait le réappro reçu à remettre en
--- rayon ; ce n'est pas ce que voulait le comptoir : un simple pense-bête où
--- l'on note la référence d'une pièce pour ne pas oublier de la commander, et
--- qu'on coche une fois la commande passée. Les objets du rangement sont
--- retirés, la table des rappels est créée.
+-- La première version (20261111010000) listait automatiquement le réappro
+-- reçu à remettre en rayon ; ce n'est pas ce que voulait le comptoir : un
+-- simple pense-bête où l'on note la référence d'une pièce pour ne pas oublier
+-- de la remettre en stock, et qu'on coche une fois fait. Les objets du
+-- rangement automatique sont retirés, la table du pense-bête est créée.
 
 drop function if exists public.restock_to_shelve();
 drop function if exists public.shelve_restock_line(uuid);

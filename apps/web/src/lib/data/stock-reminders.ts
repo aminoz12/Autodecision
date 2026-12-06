@@ -1,9 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 /*
- * « À réintégrer pour le stock » (2026-11-13): a reminder list of parts to
- * order. The cashier notes a reference so it is not forgotten, and ticks it
- * once the order is placed. Nothing else: no stock movement, no order line.
+ * « À réintégrer pour le stock » (2026-11-13): the pense-bête of parts to put
+ * back in stock. The cashier notes a reference so it is not forgotten, and
+ * ticks it once the part is back. Nothing else: no stock movement, no order.
  */
 
 export type StockReminder = {
@@ -18,7 +18,7 @@ export type StockReminder = {
   doneAt: string | null;
 };
 
-const MIGRATION_HINT = "Le rappel des pièces à commander demande la migration 20261113010000 (npx supabase db push).";
+const MIGRATION_HINT = "Le pense-bête des pièces à remettre en stock demande la migration 20261113010000 (npx supabase db push).";
 
 function missing(message: string): boolean {
   return /stock_reminders|schema cache/i.test(message);
@@ -87,7 +87,7 @@ export async function addStockReminder(
   if (error) throw new Error(missing(error.message) ? MIGRATION_HINT : error.message);
 }
 
-/** « Commandée » (done) — or back to the list (undone). */
+/** « Remise en stock » (done) — or back to the list (undone). */
 export async function setStockReminderDone(supabase: SupabaseClient, id: string, done: boolean): Promise<void> {
   const { error } = await supabase
     .from("stock_reminders")
@@ -101,7 +101,7 @@ export async function deleteStockReminder(supabase: SupabaseClient, id: string):
   if (error) throw new Error(missing(error.message) ? MIGRATION_HINT : error.message);
 }
 
-/** The counter next to the menu entry: references still to order. Zero on a database before the migration. */
+/** The counter next to the menu entry: references still to put back in stock. Zero on a database before the migration. */
 export async function countStockReminders(supabase: SupabaseClient, orgId: string): Promise<number> {
   const { count, error } = await supabase
     .from("stock_reminders")

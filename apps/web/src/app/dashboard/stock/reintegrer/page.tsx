@@ -24,9 +24,9 @@ function fmtWhen(value: string | null): string {
 }
 
 /**
- * « À réintégrer pour le stock » (2026-11-13): the reminder list of parts to
- * order. Type a reference, it stays on the list until the order is placed
- * and the line is ticked « Commandée ».
+ * « À réintégrer pour le stock » (2026-11-13, reworded 2026-12-06): the
+ * pense-bête of parts to put back in stock. Type a reference, it stays on the
+ * list until the part is back in stock and the line is ticked.
  */
 export default function ReintegrerPage() {
   const { profile } = useAuth();
@@ -104,7 +104,7 @@ export default function ReintegrerPage() {
       setDesignation("");
       setQuantity("1");
       setNote("");
-      setNotice(`${ref.toUpperCase()} notée : à commander.`);
+      setNotice(`${ref.toUpperCase()} notée : à remettre en stock.`);
       setRows(await loadStockReminders(sb, orgId, { includeDone: showDone }));
       // Straight to the next part.
       refInput.current?.focus();
@@ -123,7 +123,7 @@ export default function ReintegrerPage() {
       setRows((prev) =>
         prev.map((x) => (x.id === r.id ? { ...x, doneAt: isDone ? new Date().toISOString() : null } : x)),
       );
-      setNotice(isDone ? `${r.reference} : commandée, retirée du rappel.` : `${r.reference} : remise dans le rappel.`);
+      setNotice(isDone ? `${r.reference} : remise en stock, retirée du pense-bête.` : `${r.reference} : remise dans le pense-bête.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -141,7 +141,7 @@ export default function ReintegrerPage() {
     try {
       await deleteStockReminder(createClient(), r.id);
       setRows((prev) => prev.filter((x) => x.id !== r.id));
-      setNotice(`${r.reference} : rappel supprimé.`);
+      setNotice(`${r.reference} : retirée du pense-bête.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -177,15 +177,15 @@ export default function ReintegrerPage() {
       <td className="stk-th-center">
         <div className="sr-actions">
           {r.doneAt ? (
-            <button type="button" className="rc-act" disabled={busy.has(r.id)} onClick={() => void mark(r, false)} title="Remettre dans le rappel">
+            <button type="button" className="rc-act" disabled={busy.has(r.id)} onClick={() => void mark(r, false)} title="Remettre dans le pense-bête">
               {busy.has(r.id) ? <Loader2 className="h-3.5 w-3.5 nc-spin" /> : <RotateCcw className="h-3.5 w-3.5" />} Remettre
             </button>
           ) : (
-            <button type="button" className="rc-act rc-act--remise" disabled={busy.has(r.id)} onClick={() => void mark(r, true)} title="La commande est passée">
-              {busy.has(r.id) ? <Loader2 className="h-3.5 w-3.5 nc-spin" /> : <Check className="h-3.5 w-3.5" />} Commandée
+            <button type="button" className="rc-act rc-act--remise" disabled={busy.has(r.id)} onClick={() => void mark(r, true)} title="La pièce est de retour en stock">
+              {busy.has(r.id) ? <Loader2 className="h-3.5 w-3.5 nc-spin" /> : <Check className="h-3.5 w-3.5" />} Remise en stock
             </button>
           )}
-          <button type="button" className="rc-act rc-act--quiet" disabled={busy.has(r.id)} onClick={() => void remove(r)} title="Supprimer ce rappel" aria-label={`Supprimer ${r.reference}`}>
+          <button type="button" className="rc-act rc-act--quiet" disabled={busy.has(r.id)} onClick={() => void remove(r)} title="Retirer du pense-bête" aria-label={`Retirer ${r.reference}`}>
             <Trash2 className="h-3.5 w-3.5" />
           </button>
         </div>
@@ -199,8 +199,8 @@ export default function ReintegrerPage() {
         <div>
           <h1 className="stk-title">À réintégrer pour le stock</h1>
           <p className="stk-sub">
-            Le pense-bête des pièces à commander pour le stock : notez la référence pour ne pas l&apos;oublier, cochez-la une fois
-            la commande passée.
+            Le pense-bête des pièces à remettre en stock : notez la référence pour ne pas l&apos;oublier, cochez-la une fois la
+            pièce de retour en rayon.
           </p>
         </div>
         <div className="stk-header-actions">
@@ -219,7 +219,7 @@ export default function ReintegrerPage() {
       <form className="stk-card sr-add" onSubmit={(e) => void add(e)}>
         <div className="stk-card-head">
           <span className="stk-card-titles">
-            <span className="stk-card-title"><Plus className="h-4 w-4" /> Noter une pièce à commander</span>
+            <span className="stk-card-title"><Plus className="h-4 w-4" /> Noter une pièce à remettre en stock</span>
             <span className="stk-card-sub">La référence suffit ; le reste est facultatif. Entrée pour ajouter.</span>
           </span>
         </div>
@@ -247,7 +247,7 @@ export default function ReintegrerPage() {
           </label>
           <label className="od-field sr-add-note">
             <span className="od-label">Note</span>
-            <input className="od-input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Fournisseur, client qui l'attend…" autoComplete="off" />
+            <input className="od-input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Pourquoi, pour qui, où elle est…" autoComplete="off" />
           </label>
           <button type="submit" className="od-btn od-btn--primary sr-add-btn" disabled={adding || !orgId}>
             {adding ? <Loader2 className="h-4 w-4 nc-spin" /> : <Plus className="h-4 w-4" />} Ajouter
@@ -264,7 +264,7 @@ export default function ReintegrerPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Rechercher : référence, désignation, note…"
-          aria-label="Rechercher dans le rappel"
+          aria-label="Rechercher dans le pense-bête"
         />
         {search && (
           <button type="button" className="stk-search-clear" onClick={() => setSearch("")} aria-label="Effacer la recherche">
@@ -276,13 +276,13 @@ export default function ReintegrerPage() {
       <section className="stk-card">
         <div className="stk-card-head">
           <span className="stk-card-titles">
-            <span className="stk-card-title"><ListTodo className="h-4 w-4" /> À commander</span>
-            <span className="stk-card-sub">{open.length === 0 ? "Rien en attente." : `${open.length} référence${open.length > 1 ? "s" : ""} à commander.`}</span>
+            <span className="stk-card-title"><ListTodo className="h-4 w-4" /> À remettre en stock</span>
+            <span className="stk-card-sub">{open.length === 0 ? "Rien en attente." : `${open.length} référence${open.length > 1 ? "s" : ""} à remettre en stock.`}</span>
           </span>
           {open.length > 0 && <span className="stk-card-badge">{search.trim() ? `${openShown.length} / ${open.length}` : open.length}</span>}
           <label className="rc-check rc-check--label sr-show-done">
             <input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} />
-            Voir les commandées (30 jours)
+            Voir les pièces remises (30 jours)
           </label>
         </div>
         <div className="rl-table-wrap">
@@ -304,7 +304,7 @@ export default function ReintegrerPage() {
               ) : openShown.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="rc-empty-cell">
-                    <ListTodo className="h-5 w-5" /> {open.length === 0 ? "Rien à commander : notez une référence ci-dessus." : "Aucune référence ne correspond à la recherche."}
+                    <ListTodo className="h-5 w-5" /> {open.length === 0 ? "Rien à remettre en stock : notez une référence ci-dessus." : "Aucune référence ne correspond à la recherche."}
                   </td>
                 </tr>
               ) : (
@@ -319,7 +319,7 @@ export default function ReintegrerPage() {
         <section className="stk-card">
           <div className="stk-card-head">
             <span className="stk-card-titles">
-              <span className="stk-card-title"><Check className="h-4 w-4" /> Commandées</span>
+              <span className="stk-card-title"><Check className="h-4 w-4" /> Remises en stock</span>
               <span className="stk-card-sub">Cochées ces 30 derniers jours.</span>
             </span>
             {done.length > 0 && <span className="stk-card-badge">{done.length}</span>}
@@ -338,7 +338,7 @@ export default function ReintegrerPage() {
               <tbody>
                 {doneShown.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="rc-empty-cell">Aucune référence commandée ces 30 derniers jours.</td>
+                    <td colSpan={5} className="rc-empty-cell">Aucune pièce remise en stock ces 30 derniers jours.</td>
                   </tr>
                 ) : (
                   doneShown.map(renderRow)

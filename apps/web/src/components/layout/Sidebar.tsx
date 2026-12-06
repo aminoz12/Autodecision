@@ -45,7 +45,7 @@ type NavItem = { href: string; label: string; icon: LucideIcon };
 
 /** « Stock » counts the parts waiting in « Pièces à recommander », not notifications. */
 const STOCK_HREF = "/dashboard/stock";
-/** « À réintégrer pour le stock » counts the references noted to order and not ordered yet (2026-11-13). */
+/** « À réintégrer pour le stock » counts the references noted in the pense-bête and not yet back in stock (2026-11-13). */
 const SHELVE_HREF = "/dashboard/stock/reintegrer";
 type NavGroup = { label: string; items: NavItem[] };
 
@@ -304,7 +304,7 @@ export function Sidebar() {
                     item.href === STOCK_HREF
                       ? `${badge} pièce(s) à recommander`
                       : item.href === SHELVE_HREF
-                        ? `${badge} pièce(s) à commander (rappel)`
+                        ? `${badge} pièce(s) à remettre en stock (pense-bête)`
                         : `${badge} notification(s) non lue(s)`;
                   return (
                     <Link
