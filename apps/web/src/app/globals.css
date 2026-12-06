@@ -7542,3 +7542,15 @@ a.sav-strip-item:hover { border-color: var(--clr-primary); color: var(--clr-prim
 .sc-confirm:disabled { background: #D1D5DB; color: #4B5563; box-shadow: none; cursor: not-allowed; opacity: 1; }
 .sc-hint { margin: -6px 0 0; text-align: center; font-size: 13px; color: var(--text-muted); }
 .sc-foot { display: flex; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid var(--border-card); font-size: 14px; color: var(--text-secondary); }
+
+/* Étiquette REF STOCK (2026-12-06, v2) : plus de bandeau « STOCK », plus de code-barres, la référence en très gros */
+.tk-label-ref { line-height: 1.05; overflow-wrap: anywhere; padding: 1mm 0; }
+.tk-label-count { font-size: 14pt; font-weight: 700; }
+.tk-label-des { margin-top: 1mm; }
+.tk-label-meta { margin-top: 1.5mm; }
+
+/* Étiquette REF STOCK, v2 (2026-12-06) : plus de « STOCK 1/2 » ni de code-barres, la référence seule en très gros. */
+.tk-doc.tk-label { padding: 3mm 3mm 3mm; }
+.tk-label .tk-label-ref { line-height: 1; letter-spacing: 0; overflow-wrap: anywhere; word-break: break-all; margin: 1mm 0; }
+.tk-label-count { font-size: 14pt; font-weight: 700; line-height: 1.1; }
+.tk-label .tk-label-meta { margin-top: 1.5mm; }
