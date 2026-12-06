@@ -127,7 +127,7 @@ const CODE39: Record<string, string> = {
   " ": "nwwnnnwnn", "*": "nwnnwnwnn",
 };
 
-function Barcode({ value }: { value: string }) {
+export function Barcode({ value }: { value: string }) {
   const NARROW = 1.6;
   const WIDE = 4;
   const HEIGHT = 46;

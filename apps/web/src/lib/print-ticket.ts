@@ -23,7 +23,7 @@ const TAIL_MM = 6;
  * `source`: a ticket (.tk-doc) or an element holding several; by default every
  * ticket of the page.
  */
-export function printTicket(title: string, source?: HTMLElement | null) {
+export function printTicket(title: string, source?: HTMLElement | null, opts: { minHeightMm?: number } = {}) {
   const scope: ParentNode = source ?? document;
   const tickets =
     source && source.matches(".tk-doc") ? [source] : Array.from(scope.querySelectorAll<HTMLElement>(".tk-doc"));
@@ -46,7 +46,8 @@ export function printTicket(title: string, source?: HTMLElement | null) {
 
   const page = document.createElement("style");
   page.id = "tk-page-size";
-  page.textContent = `@page { size: 80mm ${Math.max(heightMm, 60)}mm; margin: 0; }`;
+  // 60 mm at least for a ticket; a stock label asks for less.
+  page.textContent = `@page { size: 80mm ${Math.max(heightMm, opts.minHeightMm ?? 60)}mm; margin: 0; }`;
   document.head.appendChild(page);
   document.documentElement.classList.add("tk-printing");
 

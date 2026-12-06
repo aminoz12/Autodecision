@@ -45,6 +45,8 @@ import { OrderDoneSheet, type DoneOrder } from "@/components/orders/OrderDoneShe
 import { ReceiveOrderCard } from "@/components/orders/ReceiveOrderCard";
 import { ReceiveOrderSheet } from "@/components/orders/ReceiveOrderSheet";
 import { AutoPrintTicket } from "@/components/print/AutoPrintTicket";
+import { AutoPrintLabels } from "@/components/print/StockLabel";
+import { missingUnits, stockLabelsFor, type StockLabelData } from "@/lib/stock-labels";
 import type { TicketData } from "@/components/print/OrderTicket";
 import { PrintTicketButton } from "@/components/print/PrintTicketButton";
 import { fmtDay, fmtDayTime, LinesTable, type LinesTableContext } from "@/components/orders/LinesTable";
@@ -151,6 +153,12 @@ export default function ReceptionCommandesPage() {
   const [autoSmsReady, setAutoSmsReady] = useState(false);
   /** The « commande prête » ticket printing by itself after the last part came in. */
   const [autoTicket, setAutoTicket] = useState<{ ticket: TicketData; title: string } | null>(null);
+  /** Étiquettes « REF STOCK » printing by themselves for the réappro units just pointed (2026-12-06). */
+  const [autoLabels, setAutoLabels] = useState<{ labels: StockLabelData[]; title: string; key: number } | null>(null);
+  const printStockLabels = (lines: BoardLine[], units: ReadonlyMap<string, number>) => {
+    const labels = stockLabelsFor(lines, units);
+    if (labels.length > 0) setAutoLabels({ labels, title: `${lines[0]?.orderRef ?? "stock"}-etiquettes`, key: Date.now() });
+  };
   /** The order just completed by a pointing: its « and now? » sheet is open. */
   const [doneId, setDoneId] = useState<string | null>(null);
 
@@ -455,6 +463,7 @@ export default function ReceptionCommandesPage() {
           : l,
       );
       setBoard(next);
+      printStockLabels([line], new Map([[line.id, qty ?? Math.max(0, line.quantity - line.received)]]));
       // The last awaited part of the order just came in: say what comes next.
       if (orderCompletion(next, line.orderId).complete) completeOrder(next, line.orderId);
     });
@@ -473,6 +482,7 @@ export default function ReceptionCommandesPage() {
         });
       }
       flushClientMessages();
+      printStockLabels(order.lines, missingUnits(order.lines));
       setNotice(`${order.ref} : ${order.missing} pièce${order.missing > 1 ? "s" : ""} reçue${order.missing > 1 ? "s" : ""}.`);
       await load();
       completeOrder(board, order.orderId);
@@ -495,7 +505,7 @@ export default function ReceptionCommandesPage() {
       return;
     }
     if (first.isRestock) {
-      setNotice(`${first.orderRef} : réappro reçue, pièces rangées en stock.`);
+      setNotice(`${first.orderRef} : réappro reçue — étiquettes REF STOCK imprimées, pièces à ranger en stock.`);
       return;
     }
     void finishClientOrder(first, mine);
@@ -553,6 +563,7 @@ export default function ReceptionCommandesPage() {
         );
       }
       flushClientMessages();
+      printStockLabels(order.lines, picks);
       const got = [...picks.values()].reduce((s, n) => s + n, 0);
       setNotice(`${order.ref} : ${got} pièce${got > 1 ? "s" : ""} reçue${got > 1 ? "s" : ""}${got < order.missing ? " — commande partielle" : ""}.`);
       await load();
@@ -1186,6 +1197,9 @@ export default function ReceptionCommandesPage() {
 
       {autoTicket && (
         <AutoPrintTicket ticket={autoTicket.ticket} kind="pret" org={orgSettings} title={autoTicket.title} onDone={() => setAutoTicket(null)} />
+      )}
+      {autoLabels && (
+        <AutoPrintLabels key={autoLabels.key} labels={autoLabels.labels} title={autoLabels.title} onDone={() => setAutoLabels(null)} />
       )}
 
       {doneOrder && (
