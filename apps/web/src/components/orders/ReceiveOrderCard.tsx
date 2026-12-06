@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, Hourglass, ListChecks, Loader2, Truck, X } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { LINE_KIND_LABEL, type ReceiveOrder } from "@/lib/commandes-board";
 import type { BoardLine } from "@/lib/data/commandes";
@@ -17,6 +18,7 @@ const STATUS: Record<string, { label: string; cls: string }> = {
   PENDING: { label: "Attendue", cls: "wait" },
   PARTIAL: { label: "Reçu partiel", cls: "partial" },
   BACKORDER: { label: "Reliquat", cls: "partial" },
+  NOT_RECEIVED: { label: "Non reçu", cls: "no" },
 };
 
 function when(iso: string | null): string {
@@ -82,26 +84,40 @@ export function ReceiveOrderCard({
             <ListChecks className="h-5 w-5" /> Ouvrir
           </button>
         )}
-        <button
-          type="button"
-          className="ro-all"
-          disabled={anyBusy}
-          onClick={() => onReceiveAll(order)}
-          title="Toutes les pièces attendues de cette commande sont arrivées"
-        >
-          {orderBusy ? <Loader2 className="h-5 w-5 nc-spin" /> : <Check className="h-5 w-5" />}
-          <span>
-            Tout reçu
-            <small>
-              {order.missing} pièce{order.missing > 1 ? "s" : ""} · {order.lines.length} ligne{order.lines.length > 1 ? "s" : ""}
-            </small>
-          </span>
-        </button>
+        {order.missing > 0 ? (
+          <button
+            type="button"
+            className="ro-all"
+            disabled={anyBusy}
+            onClick={() => onReceiveAll(order)}
+            title="Toutes les pièces attendues de cette commande sont arrivées"
+          >
+            {orderBusy ? <Loader2 className="h-5 w-5 nc-spin" /> : <Check className="h-5 w-5" />}
+            <span>
+              Tout reçu
+              <small>
+                {order.missing} pièce{order.missing > 1 ? "s" : ""} · {order.lines.length} ligne{order.lines.length > 1 ? "s" : ""}
+              </small>
+            </span>
+          </button>
+        ) : (
+          // Every line « non reçu »: nothing to point. The part is re-ordered
+          // elsewhere from the tournée (or the line pointed « Reçu » if it shows up).
+          <p className="ro-none" role="status">
+            <X className="h-4 w-4" />
+            <span>
+              Rien à recevoir : pièce{order.unavailable.length > 1 ? "s" : ""} non disponible{order.unavailable.length > 1 ? "s" : ""}
+              <small>
+                <Link href="/dashboard/tournees">Changer de fournisseur</Link> ou annuler la commande
+              </small>
+            </span>
+          </p>
+        )}
         </div>
       </header>
 
       <ul className="ro-lines">
-        {order.lines.map((l) => {
+        {[...order.lines, ...order.unavailable].map((l) => {
           const st = STATUS[l.status] ?? { label: l.status, cls: "wait" };
           const missing = Math.max(0, l.quantity - l.received);
           const lineBusy = busy === l.id;

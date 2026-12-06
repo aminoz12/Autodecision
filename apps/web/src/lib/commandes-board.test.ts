@@ -82,6 +82,7 @@ describe("Pointage par commande (2026-10-18)", () => {
     expect(cards.map((c) => c.ref)).toEqual(["REQ-2026-00002", "REQ-2026-00001"]);
     const o1 = cards[1];
     expect(o1.lines.map((l) => l.id)).toEqual(["a", "b"]); // « Non reçu » is not awaited any more
+    expect(o1.unavailable.map((l) => l.id)).toEqual(["c"]); // …but stays on the card
     expect(o1.missing).toBe(3 + 2);
     expect(cards[0].kind).toBe("GARAGE");
   });
@@ -107,6 +108,21 @@ describe("Pointage par commande (2026-10-18)", () => {
     expect(boardTicketData([line({ id: "r", isRestock: true })])).toMatchObject({ statutPaiement: "", paye: 0, reste: 0 });
     expect(boardTicketData([line({ id: "z", vendeurName: null })])?.vendeur).toBeNull();
     expect(boardTicketData([], {})).toBeNull();
+  });
+});
+
+describe("Commande dont rien n'est à recevoir (2026-12-06)", () => {
+  it("keeps the card, with no awaited line, after the live orders", () => {
+    const board = [
+      line({ id: "x", orderId: "o9", orderRef: "REQ-2026-00009", status: "NOT_RECEIVED", expectedAt: "2026-10-01" }),
+      line({ id: "y", orderId: "o1", quantity: 2, expectedAt: "2026-10-20" }),
+    ];
+    const cards = receiveOrdersOf(pendingLines(board), board);
+    expect(cards.map((c) => c.ref)).toEqual(["REQ-2026-00001", "REQ-2026-00009"]);
+    const dead = cards[1];
+    expect(dead.lines).toEqual([]);
+    expect(dead.unavailable.map((l) => l.id)).toEqual(["x"]);
+    expect(dead.missing).toBe(0);
   });
 });
 

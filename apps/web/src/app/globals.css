@@ -7502,3 +7502,12 @@ a.sav-strip-item:hover { border-color: var(--clr-primary); color: var(--clr-prim
   .sr-add-row { grid-template-columns: 1fr 1fr; }
   .sr-add-btn { grid-column: 1 / -1; }
 }
+
+/* « À recevoir » : commande dont toutes les lignes sont « non reçu » (2026-12-06) */
+.ro-none { display: inline-flex; align-items: center; gap: 10px; margin: 0; padding: 10px 14px; border-radius: 12px; border: 1px dashed var(--clr-danger-border); background: var(--clr-danger-bg); color: var(--clr-danger-text); font-size: 13.5px; font-weight: 700; max-width: 260px; }
+.ro-none svg { flex-shrink: 0; }
+.ro-none span { display: flex; flex-direction: column; gap: 2px; }
+.ro-none small { font-size: 12px; font-weight: 500; }
+.ro-none a { color: inherit; text-decoration: underline; }
+.ro-line--no { opacity: 0.75; }
+.ro-badge--no { background: var(--clr-danger-bg); color: var(--clr-danger-text); }

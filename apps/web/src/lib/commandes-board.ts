@@ -169,6 +169,12 @@ export type ReceiveOrder = {
   expectedAt: string | null;
   /** The awaited lines (not RECEIVED, not NOT_RECEIVED): what « Tout reçu » points. */
   lines: BoardLine[];
+  /**
+   * The lines the supplier could not provide (« non reçu »): still shown on the
+   * card so the counter re-orders or cancels them, never counted as awaited.
+   * A card with only such lines has nothing to receive (2026-12-06).
+   */
+  unavailable: BoardLine[];
   /** Units still to come on those lines. */
   missing: number;
   /** Units already in (every line of the order, fully received ones included). */
@@ -195,6 +201,7 @@ export function receiveOrdersOf(pending: BoardLine[], all: BoardLine[] = pending
     .map(([orderId, lines]) => {
       const first = lines[0];
       const awaited = lines.filter((l) => l.status !== "NOT_RECEIVED");
+      const unavailable = lines.filter((l) => l.status === "NOT_RECEIVED");
       const expected = awaited.map((l) => l.expectedAt).filter((v): v is string => !!v).sort()[0] ?? null;
       const missing = awaited.reduce((s, l) => s + Math.max(0, l.quantity - l.received), 0);
       const receivedUnits = receivedByOrder.get(orderId) ?? 0;
@@ -214,12 +221,17 @@ export function receiveOrdersOf(pending: BoardLine[], all: BoardLine[] = pending
         suppliers: [...new Set(lines.map((l) => l.supplierName ?? "Stock magasin"))],
         expectedAt: expected,
         lines: awaited,
+        unavailable,
         missing,
         receivedUnits,
         partial: receivedUnits > 0 && missing > 0,
       };
     })
     .sort((a, b) => {
+      // Nothing left to receive (every line « non reçu »): after the live ones.
+      const na = a.missing === 0 ? 1 : 0;
+      const nb = b.missing === 0 ? 1 : 0;
+      if (na !== nb) return na - nb;
       const ea = a.expectedAt ?? "9999";
       const eb = b.expectedAt ?? "9999";
       return ea.localeCompare(eb) || String(b.date ?? "").localeCompare(String(a.date ?? "")) || a.ref.localeCompare(b.ref);
