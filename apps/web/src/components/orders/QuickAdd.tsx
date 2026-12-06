@@ -38,6 +38,7 @@ import { printTicket as printTicketPage } from "@/lib/print-ticket";
 import { RETURN_CONDITIONS_TEXT } from "@/lib/return-conditions";
 import type { CreateOrderPayload } from "@/lib/types/api";
 import { PhoneHint } from "@/components/ui/PhoneHint";
+import { SupplierCartChecklist, cartSuppliersOf } from "@/components/orders/SupplierCartChecklist";
 import { phoneEntryError } from "@/lib/sms";
 
 /*
@@ -242,6 +243,7 @@ export function useQuickAdd({
 
         results.push({
           ref: order.ref_demande,
+          supplierId: r.fournisseur || null,
           who,
           total,
           reglementLabel:
@@ -365,11 +367,32 @@ export function useQuickAdd({
 export type QuickAddState = ReturnType<typeof useQuickAdd>;
 
 /** Ticket screen once the quick orders are created: it replaces the page. */
-export function QuickAddDone({ quick, orgSettings }: { quick: QuickAddState; orgSettings: OrganizationSettings | null }) {
+export function QuickAddDone({
+  quick,
+  orgSettings,
+  suppliers,
+  vendeur,
+}: {
+  quick: QuickAddState;
+  orgSettings: OrganizationSettings | null;
+  suppliers: SupplierOption[];
+  vendeur: string | null;
+}) {
   const done = quick.done ?? [];
   const shown = done[quick.ticketIdx]?.ticket ?? null;
+  // « Valide le panier chez ton fournisseur » (2026-12-06): once per batch, before anything else.
+  const [cartOpen, setCartOpen] = useState(true);
+  const cartSuppliers = cartSuppliersOf(done.map((q) => ({ supplierId: q.supplierId })), suppliers);
   return (
     <div className="od-page">
+      {cartOpen && (
+        <SupplierCartChecklist
+          orderRef={done.map((q) => q.ref).join(" · ")}
+          vendeur={vendeur}
+          suppliers={cartSuppliers}
+          onDone={() => setCartOpen(false)}
+        />
+      )}
       <div className="od-card nc-success">
         <span className="nc-success-icon">
           <Check className="h-8 w-8" />

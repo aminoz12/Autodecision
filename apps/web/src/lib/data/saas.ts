@@ -50,6 +50,8 @@ export type SupplierSummary = {
   ownDelivery: boolean;
   /** Expected delay in days: 0 = J (same day), 1 = J+1 … */
   leadDays: number;
+  /** Site or ordering portal, opened from the « panier fournisseur » checklist (2026-12-06). */
+  website: string | null;
   pendingLines: number;
   pendingPieces: number;
   createdAt: string;
@@ -60,6 +62,7 @@ export type SupplierInput = {
   code?: string | null;
   ownDelivery?: boolean;
   leadDays?: number;
+  website?: string | null;
 };
 
 /** "J", "J+1", "J+2" … */
@@ -71,12 +74,15 @@ export async function loadSuppliers(
   supabase: SupabaseClient,
   orgId: string,
 ): Promise<SupplierSummary[]> {
-  const [suppliersRes, linesRes] = await Promise.all([
+  // `website` arrived with migration 20261206010000: read without it on an older database.
+  const selectSuppliers = (withWebsite: boolean) =>
     supabase
       .from("suppliers")
-      .select("id,name,code,own_delivery,lead_days,created_at")
+      .select((withWebsite ? "id,name,code,own_delivery,lead_days,created_at,website" : "id,name,code,own_delivery,lead_days,created_at") as string)
       .eq("organization_id", orgId)
-      .order("name"),
+      .order("name");
+  const [suppliersFirst, linesRes] = await Promise.all([
+    selectSuppliers(true),
     supabase
       .from("order_lines")
       .select("supplier_id,quantity,qte_recue,reception_status")
@@ -84,6 +90,7 @@ export async function loadSuppliers(
       .neq("reception_status", "RECEIVED")
       .not("supplier_id", "is", null),
   ]);
+  const suppliersRes = suppliersFirst.error && /website/i.test(suppliersFirst.error.message) ? await selectSuppliers(false) : suppliersFirst;
 
   if (suppliersRes.error) throw new Error(suppliersRes.error.message);
   if (linesRes.error) throw new Error(linesRes.error.message);
@@ -102,7 +109,7 @@ export async function loadSuppliers(
   }
 
   return (suppliersRes.data ?? []).map((raw) => {
-    const row = raw as Record<string, unknown>;
+    const row = raw as unknown as Record<string, unknown>;
     const p = pending.get(String(row.id)) ?? { lines: 0, pieces: 0 };
     return {
       id: String(row.id),
@@ -110,6 +117,7 @@ export async function loadSuppliers(
       code: (row.code as string | null) ?? null,
       ownDelivery: row.own_delivery === true,
       leadDays: Math.max(0, toNumber(row.lead_days)),
+      website: (row.website as string | null) || null,
       pendingLines: p.lines,
       pendingPieces: p.pieces,
       createdAt: String(row.created_at ?? ""),
@@ -123,6 +131,7 @@ function supplierRow(input: Partial<SupplierInput>): Record<string, unknown> {
   if (input.code !== undefined) row.code = input.code?.trim() || null;
   if (input.ownDelivery !== undefined) row.own_delivery = input.ownDelivery;
   if (input.leadDays !== undefined) row.lead_days = Math.min(30, Math.max(0, Math.floor(input.leadDays)));
+  if (input.website !== undefined) row.website = input.website?.trim() || null;
   return row;
 }
 
@@ -196,6 +205,8 @@ export async function loadClients(
 export type SupplierOption = {
   id: string;
   name: string;
+  /** Site or ordering portal (null when not set, or on a database before migration 20261206010000). */
+  website?: string | null;
 };
 
 /** Minimal supplier list for pickers — avoids columns the form doesn't need. */
@@ -203,16 +214,19 @@ export async function loadSupplierOptions(
   supabase: SupabaseClient,
   orgId: string,
 ): Promise<SupplierOption[]> {
-  const { data, error } = await supabase
-    .from("suppliers")
-    .select("id,name")
-    .eq("organization_id", orgId)
-    .order("name");
+  const select = (withWebsite: boolean) =>
+    supabase
+      .from("suppliers")
+      .select((withWebsite ? "id,name,website" : "id,name") as string)
+      .eq("organization_id", orgId)
+      .order("name");
+  let { data, error } = await select(true);
+  if (error && /website/i.test(error.message)) ({ data, error } = await select(false));
 
   if (error) throw new Error(error.message);
   return (data ?? []).map((raw) => {
-    const row = raw as Record<string, unknown>;
-    return { id: String(row.id), name: String(row.name ?? "") };
+    const row = raw as unknown as Record<string, unknown>;
+    return { id: String(row.id), name: String(row.name ?? ""), website: (row.website as string | null) || null };
   });
 }
 

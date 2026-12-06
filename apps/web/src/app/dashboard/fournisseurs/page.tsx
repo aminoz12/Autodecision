@@ -40,8 +40,10 @@ type Form = {
   coreReturnDays: string;
   warrantyReminderDays: string;
   savEmail: string;
+  /** Site / portail de commande, ouvert depuis la checklist « panier fournisseur » (2026-12-06). */
+  website: string;
 };
-const emptyForm: Form = { name: "", code: "", ownDelivery: false, leadDays: 0, returnWindowDays: "", coreReturnDays: "", warrantyReminderDays: "15", savEmail: "" };
+const emptyForm: Form = { name: "", code: "", ownDelivery: false, leadDays: 0, returnWindowDays: "", coreReturnDays: "", warrantyReminderDays: "15", savEmail: "", website: "" };
 
 export default function FournisseursPage() {
   return (
@@ -120,6 +122,7 @@ function FournisseursContent() {
         coreReturnDays: s?.coreReturnDays != null ? String(s.coreReturnDays) : "",
         warrantyReminderDays: String(s?.warrantyReminderDays ?? 15),
         savEmail: s?.savEmail ?? "",
+        website: r.website ?? "",
       },
     });
     setFormError(null);
@@ -138,6 +141,7 @@ function FournisseursContent() {
       code: modal.form.code,
       ownDelivery: modal.form.ownDelivery,
       leadDays: modal.form.leadDays,
+      website: modal.form.website,
     };
     try {
       if (modal.id) {
@@ -294,6 +298,23 @@ function FournisseursContent() {
                   <span className="od-label">Code</span>
                   <input className="od-input" value={modal.form.code} onChange={(e) => setForm({ code: e.target.value })} placeholder="Optionnel" />
                 </div>
+              </div>
+
+              <div className="od-field">
+                <span className="od-label">Site du fournisseur (panier)</span>
+                <input
+                  className="od-input"
+                  type="url"
+                  inputMode="url"
+                  value={modal.form.website}
+                  onChange={(e) => setForm({ website: e.target.value })}
+                  placeholder="https://pro.fournisseur.fr"
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+                <span className="st-cmd-hint">
+                  Après l&apos;enregistrement d&apos;une commande, le caissier l&apos;ouvre d&apos;un clic pour valider le panier chez ce fournisseur.
+                </span>
               </div>
 
               <div className="od-field">

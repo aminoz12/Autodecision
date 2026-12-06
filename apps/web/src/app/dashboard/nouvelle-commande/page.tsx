@@ -49,6 +49,7 @@ import { clampMoney, eur, netUnit, receptionChoices, REGLEMENT_LABEL, todayISO, 
 import { printTicket as printTicketPage } from "@/lib/print-ticket";
 import { paymentTermsLabel } from "@/lib/constants/enums";
 import { PhoneHint } from "@/components/ui/PhoneHint";
+import { SupplierCartChecklist, cartSuppliersOf, type CartSupplier } from "@/components/orders/SupplierCartChecklist";
 import { duplicateMessage, findDuplicate, type DuplicateCandidate } from "@/lib/data/client-duplicates";
 import { phoneEntryError } from "@/lib/sms";
 
@@ -158,6 +159,8 @@ export default function NouvelleCommandePage() {
   const [createdRef, setCreatedRef] = useState<string | null>(null);
   /** Popup « panier validé » over the success screen, closed by the cashier (user, 2026-11-11). */
   const [ackOpen, setAckOpen] = useState(false);
+  /** The suppliers whose cart the cashier must validate for the order just saved. */
+  const [cartSuppliers, setCartSuppliers] = useState<CartSupplier[]>([]);
   const [createdId, setCreatedId] = useState<string | null>(null);
   const [createdTour, setCreatedTour] = useState<{ name: string; deliveryAt: string | null } | null>(null);
   /* « Livraison » (2026-10-19, user): a garage / PRO order can leave straight away
@@ -824,6 +827,7 @@ export default function NouvelleCommandePage() {
       setReceptionSaved(false);
       setReceptionError(null);
       setCreatedRef(order.ref_demande);
+      setCartSuppliers(cartSuppliersOf(validLines.map((l) => ({ supplierId: l.fournisseur_id || null })), suppliers));
       setAckOpen(true);
       setCreatedTour({ name: order.tourName, deliveryAt: order.deliveryAt });
       // « Livraison » ticked: the order leaves with the chosen livreur right now (🚚).
@@ -929,6 +933,7 @@ export default function NouvelleCommandePage() {
     setError(null);
     setCreatedRef(null);
     setAckOpen(false);
+    setCartSuppliers([]);
     setCreatedId(null);
     setCreatedTour(null);
     setDeliverNow(false);
@@ -950,22 +955,12 @@ export default function NouvelleCommandePage() {
     return (
       <div className="od-page">
         {ackOpen && (
-          <div className="ga-modal-overlay" onClick={() => setAckOpen(false)}>
-            <div className="ga-modal nc-ack" role="alertdialog" aria-modal="true" aria-labelledby="nc-ack-title" onClick={(e) => e.stopPropagation()}>
-              <div className="ga-modal-form nc-ack-body">
-                <span className="nc-success-icon">
-                  <Check className="h-8 w-8" />
-                </span>
-                <h2 className="nc-success-title" id="nc-ack-title">Panier validé</h2>
-                <p className="nc-success-sub">
-                  La commande <strong>{createdRef}</strong> a bien été validée et enregistrée.
-                </p>
-                <button type="button" className="od-btn od-btn--primary nc-ack-btn" autoFocus onClick={() => setAckOpen(false)}>
-                  <Check className="h-4 w-4" /> OK
-                </button>
-              </div>
-            </div>
-          </div>
+          <SupplierCartChecklist
+            orderRef={createdRef}
+            vendeur={profile?.display_name ?? null}
+            suppliers={cartSuppliers}
+            onDone={() => setAckOpen(false)}
+          />
         )}
         <div className="od-card nc-success">
           <span className="nc-success-icon">
@@ -1074,7 +1069,7 @@ export default function NouvelleCommandePage() {
     );
   }
 
-  if (quick.done) return <QuickAddDone quick={quick} orgSettings={orgSettings} />;
+  if (quick.done) return <QuickAddDone quick={quick} orgSettings={orgSettings} suppliers={suppliers} vendeur={profile?.display_name ?? null} />;
 
   /* ---------------------------------------------------------------- */
   /*  Form                                                             */

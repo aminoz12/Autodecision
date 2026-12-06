@@ -7519,3 +7519,26 @@ a.sav-strip-item:hover { border-color: var(--clr-primary); color: var(--clr-prim
 .tk-label-des { font-size: 8pt; text-transform: uppercase; margin-top: 0.5mm; }
 .tk-label .tk-barcode { margin: 1.5mm auto 0.5mm; height: 10mm; }
 .tk-label-meta { font-size: 7pt; text-transform: uppercase; }
+
+/* « Valide le panier chez ton fournisseur » (2026-12-06) */
+.sc-modal { max-width: 560px; }
+.sc-body { display: flex; flex-direction: column; gap: 14px; padding: 22px 24px 18px; }
+.sc-saved { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; margin: 0; padding: 6px 14px; border-radius: 999px; background: var(--clr-success-bg); color: var(--clr-success-text); font-size: 14px; font-weight: 700; }
+.sc-head { display: flex; align-items: center; gap: 16px; }
+.sc-head-icon { width: 56px; height: 56px; flex-shrink: 0; color: #D97706; }
+.sc-title { margin: 0; font-size: 26px; line-height: 1.1; font-weight: 800; letter-spacing: -0.02em; color: var(--text-primary); }
+.sc-sub { margin: 4px 0 0; font-size: 15px; color: var(--text-secondary); }
+.sc-supplier { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 16px; border-radius: 14px; background: var(--bg-subtle); border: 1px solid var(--border-card); }
+.sc-supplier-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sc-supplier-name span { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.sc-supplier-name strong { font-size: 22px; font-weight: 800; line-height: 1.1; text-transform: uppercase; overflow-wrap: anywhere; }
+.sc-open { height: 44px; white-space: nowrap; }
+.sc-nosite { font-size: 12.5px; font-weight: 600; color: var(--text-muted); text-align: right; max-width: 200px; }
+.sc-warn { display: flex; align-items: center; gap: 12px; margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--clr-warning-bg); color: var(--clr-warning-text); font-size: 15px; font-weight: 600; }
+.sc-warn svg { flex-shrink: 0; }
+.sc-check { display: flex; align-items: flex-start; gap: 12px; font-size: 16px; font-weight: 700; color: var(--text-primary); cursor: pointer; }
+.sc-check input { width: 26px; height: 26px; margin-top: 1px; flex-shrink: 0; accent-color: var(--clr-primary); }
+.sc-confirm { height: 52px; font-size: 17px; justify-content: center; }
+.sc-confirm:disabled { background: #D1D5DB; color: #4B5563; box-shadow: none; cursor: not-allowed; opacity: 1; }
+.sc-hint { margin: -6px 0 0; text-align: center; font-size: 13px; color: var(--text-muted); }
+.sc-foot { display: flex; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid var(--border-card); font-size: 14px; color: var(--text-secondary); }

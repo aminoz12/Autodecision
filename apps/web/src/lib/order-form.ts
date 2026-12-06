@@ -42,6 +42,8 @@ export interface QuickRow {
 
 /** A quick order once created, for the ticket screen (no ticket for a stock replenishment). */
 export interface QuickResult {
+  /** Supplier of the row, for the « panier fournisseur » checklist (null = from the stock). */
+  supplierId: string | null;
   ref: string;
   who: string;
   total: number;
