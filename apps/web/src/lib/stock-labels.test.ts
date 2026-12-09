@@ -4,7 +4,6 @@ import { MAX_PER_LINE, missingUnits, stockLabelsFor, type StockLabelLine } from 
 const line = (p: Partial<StockLabelLine> & { id: string }): StockLabelLine => ({
   reference: "GDB1322",
   designation: "Plaquettes",
-  supplierName: "AD",
   orderRef: "REQ-2026-00001",
   isRestock: true,
   ...p,
@@ -14,7 +13,7 @@ describe("étiquettes REF STOCK", () => {
   it("prints one label per unit of a réappro line, numbered", () => {
     const labels = stockLabelsFor([line({ id: "a" })], new Map([["a", 3]]));
     expect(labels.map((l) => `${l.index}/${l.count}`)).toEqual(["1/3", "2/3", "3/3"]);
-    expect(labels[0]).toMatchObject({ reference: "GDB1322", supplier: "AD", orderRef: "REQ-2026-00001", bundle: false });
+    expect(labels[0]).toMatchObject({ reference: "GDB1322", orderRef: "REQ-2026-00001", bundle: false });
   });
 
   it("never prints for a client order, nor for a line with nothing received now", () => {

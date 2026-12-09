@@ -7,7 +7,8 @@ import { printTicket } from "@/lib/print-ticket";
 /*
  * Étiquette « REF STOCK » (2026-12-06): one short 80 mm label per unit of a
  * réappro line pointed received, to stick on the part. The reference as big
- * as the roll allows, then where it comes from. Black only, like every ticket.
+ * as the roll allows, then the order and the date — no supplier name (user,
+ * 2026-12-09). Black only, like every ticket.
  */
 /**
  * The reference as big as the 72 mm of the roll allow (user, 2026-12-06: no
@@ -32,7 +33,7 @@ export function StockLabel({ data }: { data: StockLabelData }) {
       {data.bundle && <p className="tk-label-count">× {data.count}</p>}
       {!same && <p className="tk-label-des">{des}</p>}
       <p className="tk-label-meta">
-        {[data.supplier, data.orderRef, today].filter(Boolean).join(" · ")}
+        {[data.orderRef, today].filter(Boolean).join(" · ")}
       </p>
     </div>
   );

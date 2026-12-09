@@ -14,7 +14,6 @@ export type StockLabelLine = {
   id: string;
   reference: string;
   designation: string;
-  supplierName: string | null;
   orderRef: string;
   isRestock: boolean;
 };
@@ -22,7 +21,6 @@ export type StockLabelLine = {
 export type StockLabelData = {
   reference: string;
   designation: string;
-  supplier: string | null;
   orderRef: string;
   /** « 2/3 »: this label among the units of the line; `count` units in all. */
   index: number;
@@ -42,7 +40,7 @@ export function stockLabelsFor(lines: StockLabelLine[], units: ReadonlyMap<strin
     if (!l.isRestock) continue;
     const n = Math.max(0, Math.floor(units.get(l.id) ?? 0));
     if (n === 0) continue;
-    const base = { reference: l.reference, designation: l.designation, supplier: l.supplierName, orderRef: l.orderRef };
+    const base = { reference: l.reference, designation: l.designation, orderRef: l.orderRef };
     if (n > MAX_PER_LINE) {
       out.push({ ...base, index: 1, count: n, bundle: true });
       continue;
