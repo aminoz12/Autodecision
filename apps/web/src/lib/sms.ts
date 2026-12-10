@@ -210,6 +210,68 @@ export function smsPhoneCheck(raw: string | null | undefined, defaultCountryCode
   return { ok: true, e164 };
 }
 
+/* ------------------------------------------------------------------ */
+/*  Platform guard (audit 2026-12-09)                                 */
+/* ------------------------------------------------------------------ */
+/*
+ * Every magasin sends through the platform's own Twilio account, and anyone
+ * can open a magasin (free trial) and write its SMS templates. Before a
+ * message leaves, three rules keep that account from becoming a phishing or
+ * toll-fraud relay: French mobiles only, no link to another site, and a daily
+ * quota that is small during the trial.
+ */
+
+/** French mobile (06 / 07) — or a prefix the platform opened (SMS_EXTRA_PREFIXES, e.g. "+262,+590"). */
+export function smsDestinationAllowed(e164: string, extraPrefixes: readonly string[] = []): boolean {
+  if (/^\+33[67]\d{8}$/.test(e164)) return true;
+  return extraPrefixes.some((p) => /^\+\d{1,4}$/.test(p) && e164.startsWith(p));
+}
+
+const LINK_TLDS =
+  "com|fr|net|org|eu|info|biz|io|co|me|ly|gl|gd|to|cc|tk|ml|ga|cf|gq|xyz|top|site|online|shop|store|link|click|live|app|page|club|vip|icu|pw|ws|us|uk|de|be|ch|ru|cn";
+const LINK_RE = new RegExp(
+  `(?:https?:\\/\\/|www\\.)[^\\s<>"]+|(?<![@\\w.-])(?:[a-z0-9-]+\\.)+(?:${LINK_TLDS})\\b(?:\\/[^\\s<>"]*)?`,
+  "gi",
+);
+
+/**
+ * Hosts named in the message that are not the platform's own (lower-case,
+ * without « www. »). An e-mail address is not a link.
+ */
+export function externalLinksIn(text: string, allowedHosts: readonly string[]): string[] {
+  const allowed = allowedHosts.map((h) => h.trim().toLowerCase().replace(/^www\./, "")).filter(Boolean);
+  const found = new Set<string>();
+  for (const m of text.matchAll(LINK_RE)) {
+    const host = m[0]
+      .replace(/^https?:\/\//i, "")
+      .split(/[/?#:]/)[0]
+      .toLowerCase()
+      .replace(/^www\./, "")
+      .replace(/[.,;!?)]+$/, "");
+    if (!host) continue;
+    if (allowed.some((a) => host === a || host.endsWith(`.${a}`))) continue;
+    found.add(host);
+  }
+  return [...found];
+}
+
+/** SMS a magasin may send per 24 h, from its subscription. */
+export const SMS_DAILY_CAP = { active: 300, trial: 30 } as const;
+
+export function smsDailyCap(
+  org: { subscription_status?: string | null; trial_ends_at?: string | null } | null,
+  now: Date = new Date(),
+): number {
+  if (!org) return 0;
+  const status = (org.subscription_status ?? "").toLowerCase();
+  if (["past_due", "unpaid", "canceled", "cancelled", "incomplete_expired", "expired"].includes(status)) return 0;
+  if (status === "trialing" || status === "trial") {
+    const ends = org.trial_ends_at ? Date.parse(org.trial_ends_at) : NaN;
+    return Number.isFinite(ends) && ends <= now.getTime() ? 0 : SMS_DAILY_CAP.trial;
+  }
+  return SMS_DAILY_CAP.active;
+}
+
 /**
  * The rule every entry form and data-layer writer applies BEFORE a phone
  * number is saved (user, 2026-10-19, after two unreachable numbers reached

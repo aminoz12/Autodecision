@@ -75,6 +75,10 @@ describe("netUnit / clampMoney", () => {
     expect(netUnit(19.99, 33)).toBe(13.39);
     expect(netUnit(50, 120)).toBe(0);
     expect(netUnit(50, undefined)).toBe(50);
+    // Same cent as Postgres round(numeric, 2), where floats fell a cent short.
+    expect(netUnit(19.5, 5)).toBe(18.53);
+    expect(netUnit(12.35, 10)).toBe(11.12);
+    expect(netUnit(33.3, 12.5)).toBe(29.14);
   });
 
   it("never lets the cashier type more than due", () => {

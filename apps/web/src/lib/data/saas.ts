@@ -181,11 +181,17 @@ export async function loadClients(
   supabase: SupabaseClient,
   orgId: string,
 ): Promise<ClientOption[]> {
-  const { data, error } = await supabase
-    .from("clients")
-    .select("id,name,phone,email,immatriculation,vehicle_model")
-    .eq("organization_id", orgId)
-    .order("name");
+  // Every client, page by page: phone recognition and the pickers (Fusionner,
+  // Changer le destinataire) must see the whole file, not its first 1000 names.
+  const { data, error } = await pageAll((from, to) =>
+    supabase
+      .from("clients")
+      .select("id,name,phone,email,immatriculation,vehicle_model")
+      .eq("organization_id", orgId)
+      .order("name")
+      .order("id")
+      .range(from, to),
+  );
 
   if (error) throw new Error(error.message);
 
@@ -740,8 +746,9 @@ export async function loadGarages(
   const [withKind, totalsRes] = await Promise.all([
     // Garages, plus the counter clients marked PRO.
     base(`${BASE},is_garage,account_type`).or("is_garage.eq.true,account_type.eq.PRO").order("name"),
-    // Commandes / CA / encours per client, summed in the database (migration 20261103010000).
-    supabase.rpc("client_account_totals"),
+    // Commandes / CA / encours per client, summed in the database (migration
+    // 20261103010000): one row per client with orders, so paged past 1000.
+    pageAll((from, to) => supabase.rpc("client_account_totals").order("client_id").range(from, to)),
   ]);
 
   // Database without the account type yet: every professional account is a garage.

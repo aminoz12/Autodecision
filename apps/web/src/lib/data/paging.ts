@@ -6,6 +6,8 @@
  * day's orders once the magasin passed 500 lines).
  */
 
+import { reportEvent } from "@/lib/telemetry";
+
 export type PageResult = { data: unknown[] | null; error: { message: string } | null };
 
 /**
@@ -14,7 +16,7 @@ export type PageResult = { data: unknown[] | null; error: { message: string } | 
  */
 export async function pageAll(
   query: (from: number, to: number) => PromiseLike<PageResult>,
-  maxPages = 10,
+  maxPages = 50,
 ): Promise<PageResult> {
   const PAGE = 1000;
   const rows: unknown[] = [];
@@ -22,7 +24,9 @@ export async function pageAll(
     const { data, error } = await query(page * PAGE, page * PAGE + PAGE - 1);
     if (error) return { data: null, error };
     rows.push(...(data ?? []));
-    if ((data ?? []).length < PAGE) break;
+    if ((data ?? []).length < PAGE) return { data: rows, error: null };
   }
+  // Still full after the last page: the list is cut. Never silently (audit 2026-12-09).
+  reportEvent({ level: "warn", source: "pageAll", message: `Liste tronquée à ${rows.length} lignes`, context: { maxPages } });
   return { data: rows, error: null };
 }

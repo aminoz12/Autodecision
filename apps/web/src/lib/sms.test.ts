@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  SMS_DAILY_CAP,
   SMS_DEFAULT_HORAIRES,
   buildClientSms,
+  externalLinksIn,
   formatE164,
   phoneEntryError,
   renderSmsTemplate,
+  smsDailyCap,
+  smsDestinationAllowed,
   smsPhoneCheck,
   smsSize,
   toE164,
@@ -176,5 +180,35 @@ describe("buildClientSms", () => {
     );
     expect(text.startsWith("Bonjour, votre commande CO-1")).toBe(true);
     expect(text).toContain(SMS_DEFAULT_HORAIRES);
+  });
+});
+
+describe("platform guard (audit 2026-12-09)", () => {
+  it("sends only to French mobiles, unless a prefix is opened", () => {
+    expect(smsDestinationAllowed("+33612345678")).toBe(true);
+    expect(smsDestinationAllowed("+33712345678")).toBe(true);
+    expect(smsDestinationAllowed("+33140000000")).toBe(false);
+    expect(smsDestinationAllowed("+447911123456")).toBe(false);
+    expect(smsDestinationAllowed("+262692123456", ["+262"])).toBe(true);
+    expect(smsDestinationAllowed("+262692123456", ["262"])).toBe(false);
+  });
+
+  it("flags links to other sites, not the app's own nor e-mail addresses", () => {
+    const own = ["app.autodecision.pro"];
+    expect(externalLinksIn("Votre avis : https://app.autodecision.pro/avis/abc", own)).toEqual([]);
+    expect(externalLinksIn("Colis bloqué : https://la-poste-suivi.xyz/p?id=1", own)).toEqual(["la-poste-suivi.xyz"]);
+    expect(externalLinksIn("Payez ici bit.ly/3abc", own)).toEqual(["bit.ly"]);
+    expect(externalLinksIn("Rendez-vous sur www.evil.fr", own)).toEqual(["evil.fr"]);
+    expect(externalLinksIn("Une question ? contact@garage-dupont.fr", own)).toEqual([]);
+    expect(externalLinksIn("Votre commande REQ-2026-00012 est prête : 12.50 € à régler.", own)).toEqual([]);
+  });
+
+  it("caps the day by subscription: smaller in trial, none once it is over", () => {
+    const now = new Date("2026-12-10T10:00:00Z");
+    expect(smsDailyCap({ subscription_status: "active" }, now)).toBe(SMS_DAILY_CAP.active);
+    expect(smsDailyCap({ subscription_status: "trialing", trial_ends_at: "2026-12-20T00:00:00Z" }, now)).toBe(SMS_DAILY_CAP.trial);
+    expect(smsDailyCap({ subscription_status: "trialing", trial_ends_at: "2026-12-01T00:00:00Z" }, now)).toBe(0);
+    expect(smsDailyCap({ subscription_status: "canceled" }, now)).toBe(0);
+    expect(smsDailyCap(null, now)).toBe(0);
   });
 });

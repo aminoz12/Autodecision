@@ -235,6 +235,8 @@ export async function POST(request: Request) {
       if (!userId) return NextResponse.json({ error: "Utilisateur requis." }, { status: 400 });
       const { data: prof } = await admin.from("profiles").select("user_id").eq("user_id", userId).maybeSingle();
       if (!prof) return NextResponse.json({ error: "Ce compte n'appartient à aucun magasin." }, { status: 404 });
+      const { data: platformOwner } = await admin.from("platform_owners").select("user_id").eq("user_id", userId).maybeSingle();
+      if (platformOwner) return NextResponse.json({ error: "Compte propriétaire de la plateforme : action refusée." }, { status: 403 });
       if (action === "reset_password") {
         const password = body.password ?? "";
         if (password.length < 8) return NextResponse.json({ error: "Mot de passe : 8 caractères au moins." }, { status: 400 });

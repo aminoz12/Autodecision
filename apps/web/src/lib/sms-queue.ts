@@ -14,8 +14,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { MAINTENANCE_RULES } from "@/lib/sav";
 import { buildQueuedSms, isQueuedSmsKind, smsPhoneCheck, type QueuedSmsKind, type SmsSettings } from "@/lib/sms";
 import { explainRefusal, sendTextMessage } from "@/lib/sms-provider";
+import { smsQuota } from "@/lib/sms-quota";
 
-const PER_ORG_PER_DAY = 300;
 /** Messages the client did not ask for: never on a Sunday. */
 const NON_ESSENTIAL: QueuedSmsKind[] = ["SATISFACTION", "AVOIR_BALANCE", "AVOIR_DORMANT", "MAINTENANCE"];
 const PICKUP_KINDS: QueuedSmsKind[] = ["READY", "PICKUP_3", "PICKUP_7", "PICKUP_15"];
@@ -143,7 +143,7 @@ export async function processSmsQueue(
   const rows = (data ?? []) as QueueRow[];
   result.due = rows.length;
   const wording = new Map<string, OrgWording>();
-  const sentToday = new Map<string, number>();
+  const leftToday = new Map<string, number>();
   const countryCode = process.env.SMS_DEFAULT_COUNTRY_CODE || "33";
   const origin = opts.origin.replace(/\/$/, "");
 
@@ -180,16 +180,13 @@ export async function processSmsQueue(
     }
     const to = check.e164;
 
-    if (!sentToday.has(row.organization_id)) {
-      const { count } = await admin
-        .from("sms_notifications")
-        .select("id", { count: "exact", head: true })
-        .eq("organization_id", row.organization_id)
-        .eq("status", "ENVOYE")
-        .gte("created_at", new Date(now.getTime() - 86_400_000).toISOString());
-      sentToday.set(row.organization_id, count ?? 0);
+    // Magasin and platform caps (lib/sms-quota.ts): what is left today, read
+    // once per magasin per run; a held row simply waits for the next run.
+    if (!leftToday.has(row.organization_id)) {
+      const quota = await smsQuota(admin, row.organization_id, now);
+      leftToday.set(row.organization_id, quota.ok ? quota.left : 0);
     }
-    if ((sentToday.get(row.organization_id) ?? 0) >= PER_ORG_PER_DAY) {
+    if ((leftToday.get(row.organization_id) ?? 0) <= 0) {
       result.held += 1;
       continue;
     }
@@ -214,7 +211,7 @@ export async function processSmsQueue(
     const mediaUrl = channel === "WHATSAPP" && kind === "READY" ? await readyPhotoUrl(admin, row.order_id) : null;
 
     try {
-      const sent = await sendTextMessage({ to, body: text, channel, mediaUrl });
+      const sent = await sendTextMessage({ to, body: text, channel, mediaUrl, allowHosts: [new URL(origin).host] });
       if (!sent.ok) {
         const why = explainRefusal(sent.code);
         await close(row.id, {
@@ -237,7 +234,7 @@ export async function processSmsQueue(
         sent_at: new Date().toISOString(),
         error: null,
       });
-      sentToday.set(row.organization_id, (sentToday.get(row.organization_id) ?? 0) + 1);
+      leftToday.set(row.organization_id, (leftToday.get(row.organization_id) ?? 0) - 1);
       if (sent.simulated) result.simulated += 1;
       else result.sent += 1;
     } catch (e) {

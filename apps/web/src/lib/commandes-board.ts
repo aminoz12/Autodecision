@@ -251,6 +251,26 @@ export function orderCompletion(board: BoardLine[], orderId: string): { complete
 }
 
 /**
+ * After « Tout reçu » on a card: the board as it now stands. `fresh` is the
+ * board reloaded from the database (it also knows what another device just
+ * pointed); without it, the card's lines are marked received locally. A card
+ * can show only part of an order (filtered by tournée or search), so the
+ * order is complete only if nothing else of it is still awaited.
+ */
+export function boardAfterReceive(board: BoardLine[], lineIds: string[], fresh: BoardLine[] | null): BoardLine[] {
+  if (fresh) return fresh;
+  const ids = new Set(lineIds);
+  return board.map((l) => (ids.has(l.id) ? { ...l, status: "RECEIVED" as const, received: l.quantity } : l));
+}
+
+/** Parts of an order still awaited (pending, backorder, partial). */
+export function missingParts(board: BoardLine[], orderId: string): number {
+  return board
+    .filter((l) => l.orderId === orderId && (l.status === "PENDING" || l.status === "BACKORDER" || l.status === "PARTIAL"))
+    .reduce((s, l) => s + Math.max(0, l.quantity - l.received), 0);
+}
+
+/**
  * A ticket (rangement / bon de livraison) built from the board's lines of one
  * order. « Vendeur » is the one who took the order (carried by the lines),
  * never the person pointing or printing (user, 2026-11-06).

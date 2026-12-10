@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import type { BoardLine } from "@/lib/data/commandes";
 import {
   backorderLines,
+  boardAfterReceive,
   boardTicketData,
   deliveryOrdersOf,
   lineKind,
   lineMatches,
+  missingParts,
   orderCompletion,
   partialTicketData,
   pendingLines,
@@ -172,5 +174,27 @@ describe("lineKind", () => {
     expect(lineKind(line({ id: "b", isPro: true }))).toBe("PRO");
     expect(lineKind(line({ id: "c", isGarage: true, isPro: true }))).toBe("GARAGE");
     expect(lineKind(line({ id: "d", isPro: true, fromStock: true }))).toBe("STOCK");
+  });
+});
+
+describe("« Tout reçu » on a filtered card (audit 2026-12-09)", () => {
+  // One order, two lines on two tournées: the card of tournée 1 shows only « a ».
+  const board = [
+    line({ id: "a", quantity: 2, tourName: "Tournée 1" }),
+    line({ id: "b", quantity: 1, tourName: "Tournée 2" }),
+  ];
+
+  it("the order is not complete while a line of another tournée is awaited", () => {
+    const now = boardAfterReceive(board, ["a"], null);
+    expect(now.find((l) => l.id === "a")).toMatchObject({ status: "RECEIVED", received: 2 });
+    expect(orderCompletion(now, "o1").complete).toBe(false);
+    expect(missingParts(now, "o1")).toBe(1);
+  });
+
+  it("the reloaded board wins: what another device pointed counts", () => {
+    const fresh = board.map((l) => ({ ...l, status: "RECEIVED" as const, received: l.quantity }));
+    const now = boardAfterReceive(board, ["a"], fresh);
+    expect(orderCompletion(now, "o1").complete).toBe(true);
+    expect(missingParts(now, "o1")).toBe(0);
   });
 });

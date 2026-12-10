@@ -141,33 +141,43 @@ export function matchesGarageOrderSearch(order: GarageOrder, query: string): boo
   );
 }
 
+/** Order ids per `.in()` request: 150 uuids keep the URL far below the limits. */
+const ORDER_IDS_PER_REQUEST = 150;
+
 export async function loadGarageOrders(
   supabase: SupabaseClient,
   orgId: string,
   clientId: string,
 ): Promise<GarageOrder[]> {
-  const { data, error } = await supabase
-    .from("orders")
-    .select(
-      "id,ref_demande,date_commande,date_envoi,workflow_status,livreur_id,devis,devis_status,montant_total,montant_paye,solde_restant,mode_paiement,echeance,immatriculation,vehicle_model",
-    )
-    .eq("organization_id", orgId)
-    .eq("client_id", clientId)
-    .order("createdAt", { ascending: false })
-    .limit(200);
+  // Every order of the garage (no cap): « Mon compte », the relevé and the
+  // balance are built from this list, so the 201st order must count too.
+  const { data, error } = await pageAll((from, to) =>
+    supabase
+      .from("orders")
+      .select(
+        "id,ref_demande,date_commande,date_envoi,workflow_status,livreur_id,devis,devis_status,montant_total,montant_paye,solde_restant,mode_paiement,echeance,immatriculation,vehicle_model",
+      )
+      .eq("organization_id", orgId)
+      .eq("client_id", clientId)
+      .order("createdAt", { ascending: false })
+      .order("id")
+      .range(from, to),
+  );
 
   if (error) throw new Error(error.message);
 
   // Lines come from the garage_order_lines view: the garagiste never sees
   // the purchase price or the supplier (RLS on order_lines is staff-only).
+  // Asked by slices of order ids, so the request URL stays short.
   const orderIds = (data ?? []).map((o) => String((o as Record<string, unknown>).id));
   const linesByOrder = new Map<string, Record<string, unknown>[]>();
-  if (orderIds.length > 0) {
+  for (let i = 0; i < orderIds.length; i += ORDER_IDS_PER_REQUEST) {
+    const slice = orderIds.slice(i, i + ORDER_IDS_PER_REQUEST);
     const { data: lineRows, error: lErr } = await pageAll((from, to) =>
       supabase
         .from("garage_order_lines")
         .select("id,order_id,reference,nom_produit,quantity,reception_status,disponible,retour_impossible,prix_vente_unitaire")
-        .in("order_id", orderIds)
+        .in("order_id", slice)
         .order("id")
         .range(from, to),
     );
@@ -747,8 +757,20 @@ export async function loadGarageOrdersForStaff(
   const select = (level: 0 | 1 | 2) =>
     "id,ref_demande,date_commande,date_envoi,workflow_status,livreur_id,devis,devis_status,montant_total,montant_paye,solde_restant,mode_paiement,echeance,immatriculation,vehicle_model," +
     `order_lines(id,reference,nom_produit,quantity,reception_status,disponible,retour_impossible,prix_vente_unitaire${level >= 1 ? ",reglement" : ""}${level === 2 ? ",offert_montant" : ""})`;
+  // Every order of the account (no cap): « Commandes à régler », the balance
+  // and the « dépasse le solde dû » check must see the oldest unpaid ones too.
   const query = (sel: string) =>
-    supabase.from("orders").select(sel).eq("organization_id", orgId).eq("client_id", clientId).eq("is_restock", false).order("createdAt", { ascending: false }).limit(500);
+    pageAll((from, to) =>
+      supabase
+        .from("orders")
+        .select(sel)
+        .eq("organization_id", orgId)
+        .eq("client_id", clientId)
+        .eq("is_restock", false)
+        .order("createdAt", { ascending: false })
+        .order("id")
+        .range(from, to),
+    );
   // Line labels (migration 20260930030000); an older database still lists the orders.
   let level: 0 | 1 | 2 = 2;
   let { data, error } = await query(select(2));

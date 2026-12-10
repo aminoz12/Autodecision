@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { SMS_PHONE_MESSAGE, buildClientSms, formatE164, smsPhoneCheck, type SmsKind, type SmsSettings } from "@/lib/sms";
 import { explainRefusal, sendTextMessage } from "@/lib/sms-provider";
+import { smsQuota } from "@/lib/sms-quota";
 
 /**
  * Send the « commande prête » SMS to the client of an order (server-only).
@@ -12,8 +13,10 @@ import { explainRefusal, sendTextMessage } from "@/lib/sms-provider";
  * comes from the order and the wording from the magasin settings + lib/sms.ts,
  * so a compromised cashier session can neither relay arbitrary messages nor
  * reach arbitrary (premium-rate) numbers. Every attempt is recorded in
- * sms_notifications with the sender (ENVOYE / ECHEC); two quotas apply:
- * 10 per minute per user, 300 sent per day per organization.
+ * sms_notifications with the sender (ENVOYE / ECHEC); quotas apply: 10 per
+ * minute per user, then the magasin and platform caps of lib/sms-quota.ts
+ * (300 a day subscribed, 30 in trial). lib/sms-provider.ts only sends to
+ * French mobiles and never a link to another site.
  *
  * Provider: Twilio - TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_FROM
  * (a phone number, or a Messaging Service SID starting with "MG").
@@ -22,7 +25,6 @@ import { explainRefusal, sendTextMessage } from "@/lib/sms-provider";
  * the workflow keeps working and the magasin knows nothing left the building.
  */
 const PER_USER_PER_MINUTE = 10;
-const PER_ORG_PER_DAY = 300;
 
 const SMS_COLUMNS = "name, sms_horaires, sms_ready_template, sms_partial_template";
 
@@ -116,25 +118,19 @@ export async function POST(request: Request) {
 
     // Quotas.
     const minuteAgo = new Date(Date.now() - 60_000).toISOString();
-    const dayAgo = new Date(Date.now() - 86_400_000).toISOString();
-    const [{ count: perUser }, { count: perOrg }] = await Promise.all([
+    const [{ count: perUser }, quota] = await Promise.all([
       admin
         .from("sms_notifications")
         .select("id", { count: "exact", head: true })
         .eq("sent_by", user.id)
         .gte("created_at", minuteAgo),
-      admin
-        .from("sms_notifications")
-        .select("id", { count: "exact", head: true })
-        .eq("organization_id", orgId)
-        .eq("status", "ENVOYE")
-        .gte("created_at", dayAgo),
+      smsQuota(admin, orgId),
     ]);
     if ((perUser ?? 0) >= PER_USER_PER_MINUTE) {
       return NextResponse.json({ error: "Trop d'envois en une minute. Réessayez dans un instant." }, { status: 429 });
     }
-    if ((perOrg ?? 0) >= PER_ORG_PER_DAY) {
-      return NextResponse.json({ error: "Quota quotidien de SMS atteint pour ce magasin." }, { status: 429 });
+    if (!quota.ok) {
+      return NextResponse.json({ error: quota.message, code: `QUOTA_${quota.reason}` }, { status: 429 });
     }
 
     // Every attempt is written server-side with the actor: it is also the quota ledger.
@@ -163,8 +159,9 @@ export async function POST(request: Request) {
       await record("ECHEC");
       const why = explainRefusal(sent.code);
       if (why.kind !== "PROVIDER") {
-        // The number is at fault, not the service: a 422 the journal files as a warning.
-        return NextResponse.json({ error: `${why.message} (${formatE164(phone)})`, code: `PROVIDER_${why.kind}` }, { status: 422 });
+        // The number (or the template) is at fault, not the service: a 422 the journal files as a warning.
+        const what = why.kind === "CONTENT" ? sent.detail : formatE164(phone);
+        return NextResponse.json({ error: `${why.message} (${what})`, code: `PROVIDER_${why.kind}` }, { status: 422 });
       }
       const reason = why.message || sent.detail;
       return NextResponse.json(

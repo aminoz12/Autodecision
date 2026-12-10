@@ -3,7 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Check, ChevronDown, Info, Loader2, Plus, Printer, Trash2, X, Zap } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { OrderTicketCopies } from "@/components/print/OrderTicket";
@@ -114,7 +114,7 @@ export function useQuickAdd({
   // Rajout rapide creates ONE standalone order per row: each row carries its
   // own client/garage, price and règlement, so it cannot share the single-client
   // main form. Rows are inserted straight into the database.
-  const submit = useCallback(async () => {
+  const submitNow = useCallback(async () => {
     const filled = rows.filter(isQuickRowFilled);
     if (filled.length === 0) return;
     // A half-filled row is never skipped silently: say what is missing.
@@ -329,6 +329,18 @@ export function useQuickAdd({
     savSettings,
     onClientsChanged,
   ]);
+  // A double click must not create the orders twice: the guard is set before
+  // the first await (« saving » only disables the button on the next render).
+  const submitting = useRef(false);
+  const submit = useCallback(async () => {
+    if (submitting.current) return;
+    submitting.current = true;
+    try {
+      await submitNow();
+    } finally {
+      submitting.current = false;
+    }
+  }, [submitNow]);
 
   /** Show that order's ticket (only one is on screen), then print it. */
   const printTicket = useCallback(

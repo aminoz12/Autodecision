@@ -367,8 +367,26 @@ export const LINE_COLUMNS = [
   { key: "cancelled", label: "Commande annulée" },
 ];
 
+/**
+ * The rows of a report RPC as ONE JSON value (migration 20261210010000): the
+ * API cuts a set of rows at 1000, so a busy month lost its last days in « CA
+ * par jour » and in the CSV exports. Null when the JSON function is missing.
+ */
+async function reportRowsJson(
+  supabase: SupabaseClient,
+  fn: "report_sales_rows_json" | "report_line_rows_json",
+  range: ReportRange,
+): Promise<CsvRow[] | null> {
+  const { data, error } = await supabase.rpc(fn, { p_from: range.from, p_to: range.to });
+  if (!error) return (Array.isArray(data) ? data : []) as CsvRow[];
+  if (isMissingFunction(error)) return null;
+  throw new Error(error.message);
+}
+
 /** One row per order (SQL RPC, with a PostgREST fallback pre-migration). */
 export async function loadSalesRows(supabase: SupabaseClient, orgId: string, range: ReportRange): Promise<CsvRow[]> {
+  const all = await reportRowsJson(supabase, "report_sales_rows_json", range);
+  if (all) return all;
   const { data, error } = await supabase.rpc("report_sales_rows", { p_from: range.from, p_to: range.to });
   if (!error) return (data ?? []) as CsvRow[];
   if (!isMissingFunction(error)) throw new Error(error.message);
@@ -408,6 +426,8 @@ export async function loadSalesRows(supabase: SupabaseClient, orgId: string, ran
 
 /** One row per order line (SQL RPC, with a PostgREST fallback pre-migration). */
 export async function loadLineRows(supabase: SupabaseClient, orgId: string, range: ReportRange): Promise<CsvRow[]> {
+  const all = await reportRowsJson(supabase, "report_line_rows_json", range);
+  if (all) return all;
   const { data, error } = await supabase.rpc("report_line_rows", { p_from: range.from, p_to: range.to });
   if (!error) return (data ?? []) as CsvRow[];
   if (!isMissingFunction(error)) throw new Error(error.message);

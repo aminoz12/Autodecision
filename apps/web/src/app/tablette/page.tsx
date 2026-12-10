@@ -39,8 +39,10 @@ import { useDeployedVersion } from "@/components/ui/NewVersionNotice";
 import { readLastReload, rememberReload, shouldAutoReload } from "@/lib/app-version";
 import {
   backorderLines,
+  boardAfterReceive,
   boardTicketData,
   deliveryOrdersOf,
+  missingParts,
   orderCompletion,
   receiveOrdersOf,
   type ReceiveOrder,
@@ -206,9 +208,10 @@ export default function TablettePage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
+  /** Reloads the board; returns it (null when it could not be read). */
   const load = useCallback(
-    async (quiet = false) => {
-      if (!orgId) return;
+    async (quiet = false): Promise<BoardLine[] | null> => {
+      if (!orgId) return null;
       if (!quiet) setLoading(true);
       try {
         const [b, l, org, st, sav] = await Promise.all([
@@ -227,8 +230,10 @@ export default function TablettePage() {
           setOrgSettings(org);
         }
         if (!quiet) setError(null);
+        return b;
       } catch (e) {
         if (!quiet) setError(e instanceof Error ? e.message : String(e));
+        return null;
       } finally {
         if (!quiet) setLoading(false);
       }
@@ -310,13 +315,13 @@ export default function TablettePage() {
   ];
 
   /* ---- Actions ---- */
-  async function act(key: string, fn: () => Promise<void>, ok: string) {
+  async function act<T>(key: string, fn: () => Promise<T>, ok: string | ((result: T) => string)) {
     if (!orgId || busy) return;
     setBusy(key);
     setError(null);
     try {
-      await fn();
-      setNotice(ok);
+      const result = await fn();
+      setNotice(typeof ok === "function" ? ok(result) : ok);
       await load(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -358,9 +363,15 @@ export default function TablettePage() {
         }
         flushClientMessages();
         printStockLabels(o.lines, missingUnits(o.lines));
-        completeOrder(board, o.orderId);
+        // The card may show only part of the order (tournée, kind or search
+        // filter): the client hears « prête » only when nothing else is awaited.
+        const now = boardAfterReceive(board, o.lines.map((l) => l.id), await load(true));
+        if (orderCompletion(now, o.orderId).complete) completeOrder(now, o.orderId);
+        return missingParts(now, o.orderId);
       },
-      `${o.ref} : ${o.missing} pièce${o.missing > 1 ? "s" : ""} reçue${o.missing > 1 ? "s" : ""}.`,
+      (left) =>
+        `${o.ref} : ${o.missing} pièce${o.missing > 1 ? "s" : ""} reçue${o.missing > 1 ? "s" : ""}` +
+        (left ? ` — il manque encore ${left} pièce${left > 1 ? "s" : ""} sur cette commande.` : "."),
     );
 
 

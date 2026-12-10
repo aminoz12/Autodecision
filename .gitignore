@@ -36,3 +36,6 @@ apps/web/dev.log
 
 # exports of the error journal dropped next to the app for analysis (user e-mails inside, never commit)
 apps/web/public/Audit/
+
+# dump of the legacy Google Sheet: real customers (names, mobiles, plates) — local only, never commit
+docs/legacy-sheet/

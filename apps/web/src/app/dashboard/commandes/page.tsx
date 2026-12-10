@@ -30,10 +30,12 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { loadStaffNames } from "@/lib/data/tablet";
 import {
   backorderLines,
+  boardAfterReceive,
   boardTicketData,
   deliveryOrdersOf,
   lineKind,
   lineMatches,
+  missingParts,
   orderCompletion,
   pendingLines,
   receiveOrdersOf,
@@ -162,8 +164,9 @@ export default function ReceptionCommandesPage() {
   /** The order just completed by a pointing: its « and now? » sheet is open. */
   const [doneId, setDoneId] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    if (!orgId) return;
+  /** Reloads the board; returns it (null when it could not be read). */
+  const load = useCallback(async (): Promise<BoardLine[] | null> => {
+    if (!orgId) return null;
     setLoading(true);
     setError(null);
     try {
@@ -181,8 +184,10 @@ export default function ReceptionCommandesPage() {
       setLivreurs(l);
       if (org) setOrgSettings(org);
       setSelected(new Set());
+      return b;
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
+      return null;
     } finally {
       setLoading(false);
     }
@@ -483,9 +488,13 @@ export default function ReceptionCommandesPage() {
       }
       flushClientMessages();
       printStockLabels(order.lines, missingUnits(order.lines));
-      setNotice(`${order.ref} : ${order.missing} pièce${order.missing > 1 ? "s" : ""} reçue${order.missing > 1 ? "s" : ""}.`);
-      await load();
-      completeOrder(board, order.orderId);
+      const done = `${order.ref} : ${order.missing} pièce${order.missing > 1 ? "s" : ""} reçue${order.missing > 1 ? "s" : ""}`;
+      const now = boardAfterReceive(board, order.lines.map((l) => l.id), await load());
+      // The card may show only part of the order (tournée filter): the client
+      // hears « prête » only when nothing else of it is still awaited.
+      const left = missingParts(now, order.orderId);
+      setNotice(left > 0 ? `${done} — il manque encore ${left} pièce${left > 1 ? "s" : ""} sur cette commande.` : `${done}.`);
+      if (orderCompletion(now, order.orderId).complete) completeOrder(now, order.orderId);
     });
 
 

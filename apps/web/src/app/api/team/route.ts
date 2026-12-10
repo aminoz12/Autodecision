@@ -40,6 +40,23 @@ async function requireAdmin(): Promise<AdminContext | NextResponse> {
   return { admin, orgId: profile.organization_id as string, callerId: user.id };
 }
 
+/**
+ * An ADMIN only manages accounts that live entirely inside magasins he also
+ * runs: the owner of several magasins (organization_members) can't have his
+ * password reset, his role changed or his account deleted by the manager of
+ * one of them, and a platform owner is never touched from here.
+ */
+async function outOfReach(admin: AdminContext["admin"], callerId: string, orgId: string, userId: string) {
+  const [{ data: owner }, { data: callerOrgs }, { data: targetOrgs }] = await Promise.all([
+    admin.from("platform_owners").select("user_id").eq("user_id", userId).maybeSingle(),
+    admin.from("organization_members").select("organization_id").eq("user_id", callerId),
+    admin.from("organization_members").select("organization_id").eq("user_id", userId),
+  ]);
+  if (owner) return true;
+  const mine = new Set([orgId, ...(callerOrgs ?? []).map((m) => String(m.organization_id))]);
+  return (targetOrgs ?? []).some((m) => !mine.has(String(m.organization_id)));
+}
+
 /** Map user_id → email for the org members (service role). */
 async function emailsByUserId(admin: AdminContext["admin"], userIds: string[]) {
   const map = new Map<string, { email: string | null; lastSignIn: string | null }>();
@@ -271,6 +288,12 @@ export async function PATCH(request: Request) {
     if (!target || target.organization_id !== orgId || target.client_id || target.livreur_id) {
       return NextResponse.json({ error: "Membre introuvable." }, { status: 404 });
     }
+    if (userId !== callerId && (await outOfReach(admin, callerId, orgId, userId))) {
+      return NextResponse.json(
+        { error: "Ce compte gère aussi d'autres magasins : seul son propriétaire peut le modifier." },
+        { status: 403 },
+      );
+    }
 
     // A permanent password chosen by the admin (the member forgot theirs):
     // the old one stops working at once; the member can change it later
@@ -338,6 +361,12 @@ export async function DELETE(request: Request) {
       .maybeSingle();
     if (!target || target.organization_id !== orgId) {
       return NextResponse.json({ error: "Compte introuvable." }, { status: 404 });
+    }
+    if (await outOfReach(admin, callerId, orgId, userId)) {
+      return NextResponse.json(
+        { error: "Ce compte gère aussi d'autres magasins : seul son propriétaire peut le supprimer." },
+        { status: 403 },
+      );
     }
     if (!target.client_id && target.role === "ADMIN" && (await adminCount(admin, orgId)) <= 1) {
       return NextResponse.json(

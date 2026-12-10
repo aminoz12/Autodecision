@@ -24,6 +24,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { createClient } from "@/lib/supabase/client";
 import { createOrderWithLines } from "@/lib/data/orders";
+import { PAYMENT_MODE_LABEL, PAYMENT_MODES, type PaymentMode } from "@/lib/data/payments";
 import { dispatchOrderToLivreur, loadLivreurs, type Livreur } from "@/lib/data/livreurs";
 import {
   createClientRecord,
@@ -141,6 +142,8 @@ export default function NouvelleCommandePage() {
   const [reglement, setReglement] = useState<Reglement>("NON_PAYEE");
   /** Acompte (€) cashed now on a « Non payée » order; the rest is due at pick-up. */
   const [acompte, setAcompte] = useState(0);
+  /** How the money taken now is paid: it goes into the cash journal with it. */
+  const [payMode, setPayMode] = useState<PaymentMode | "">("");
 
   /* ---- Avoir as payment ---- */
   const [clientCredits, setClientCredits] = useState<ClientCredit[]>([]);
@@ -671,9 +674,22 @@ export default function NouvelleCommandePage() {
   }
 
   /* ---- Submit ---- */
+  // A double click or a second Enter must not create the order twice: the
+  // guard is set before the first await (« saving » only disables the button
+  // on the next render, after the session check has gone to the network).
+  const submitting = useRef(false);
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (submitting.current) return;
+    submitting.current = true;
+    try {
+      await submitOrder();
+    } finally {
+      submitting.current = false;
+    }
+  }
 
+  async function submitOrder() {
     // Resolve the user live from Supabase — the context `user` can lag behind
     // a valid session right after navigation, which previously surfaced a
     // misleading "Utilisateur non connecté." on submit.
@@ -718,6 +734,11 @@ export default function NouvelleCommandePage() {
       setError(
         "Ajoutez au moins une pièce avec une désignation et une référence.",
       );
+      return;
+    }
+    // Money taken now is written to the cash journal with its mode.
+    if (paidEffective > 0 && !payMode) {
+      setError("Choisissez le mode de paiement : espèces, carte, chèque ou virement.");
       return;
     }
 
@@ -789,7 +810,7 @@ export default function NouvelleCommandePage() {
         })),
         devis: false,
         statut_paiement: effectiveStatut,
-        mode_paiement: onAccount ? "EN_COMPTE" : undefined,
+        mode_paiement: onAccount ? "EN_COMPTE" : paidEffective > 0 && payMode ? payMode : undefined,
         montant_paye: paidEffective || 0,
         avance_payee: 0,
         avoir_id: avoirApplied > 0 ? avoirId : undefined,
@@ -867,7 +888,7 @@ export default function NouvelleCommandePage() {
         paye: paidEffective,
         reste: remaining,
         statutPaiement: effectiveStatut,
-        modePaiement: onAccount ? "EN_COMPTE" : null,
+        modePaiement: onAccount ? "EN_COMPTE" : paidEffective > 0 && payMode ? payMode : null,
         echeance: accountDueDate ? accountDueDate.toISOString().slice(0, 10) : null,
         promisedDate: promisedDefault,
         returnPolicy: savSettings?.returnPolicyText || RETURN_CONDITIONS_TEXT,
@@ -926,6 +947,7 @@ export default function NouvelleCommandePage() {
     setCanalVente("MAGASIN");
     setLines([{ ...emptyLine }]);
     setReglement("NON_PAYEE");
+    setPayMode("");
     setAcompte(0);
     setAvoirId("");
     setAvoirAmount(0);
@@ -1724,6 +1746,27 @@ export default function NouvelleCommandePage() {
                       : "Rien d'encaissé aujourd'hui : le reste se règle à la remise des pièces (« Encaisser » sur la commande)."}
               </span>
             </div>
+            {paidEffective > 0 && (
+              <div className="od-field nc-pay-mode">
+                <span className="od-label">
+                  Mode de paiement <span className="od-req">*</span>
+                </span>
+                <div className="nc-pay-quick" role="radiogroup" aria-label="Mode de paiement">
+                  {PAYMENT_MODES.map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      role="radio"
+                      aria-checked={payMode === m}
+                      className={`nc-chip${payMode === m ? " nc-chip--on" : ""}`}
+                      onClick={() => setPayMode(m)}
+                    >
+                      {PAYMENT_MODE_LABEL[m]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           <aside className="nc-recap nc-recap--simple" aria-label="Reste à payer">

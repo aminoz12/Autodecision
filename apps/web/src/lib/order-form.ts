@@ -140,10 +140,17 @@ export function receptionChoices(today = new Date()): { label: string; day: stri
   });
 }
 
-/** Net unit price after the line discount, rounded to the cent (same rule as the database). */
+/**
+ * Net unit price after the line discount, rounded to the cent exactly as the
+ * database does (numeric, half away from zero). Worked in integer cents and
+ * hundredths of a percent: in floats 19,50 € at −5 % gave 18,52 € (18.5249…)
+ * while the order was stored at 18,53 €, leaving « Payée » orders 1 cent short.
+ */
 export function netUnit(gross: number, pct?: number): number {
   const p = Math.min(100, Math.max(0, pct || 0));
-  return Math.round(gross * (1 - p / 100) * 100) / 100;
+  const cents = Math.round(gross * 100);
+  const bp = Math.round(p * 100);
+  return Math.round((cents * (10000 - bp)) / 10000) / 100;
 }
 
 /** Parse a money input and cap it: the cashier can never type more than due. */
