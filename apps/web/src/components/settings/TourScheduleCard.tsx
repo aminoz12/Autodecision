@@ -12,6 +12,7 @@ import {
   type TourSchedule,
   type TourScheduleSlot,
 } from "@/lib/data/tournees";
+import { loadTourReturns, setTourReturnMinutes } from "@/lib/data/tour-return";
 
 /**
  * Paramètres → Tournées : the magasin sets, day by day, which tournées leave
@@ -221,6 +222,82 @@ export function TourScheduleCard({ isAdmin }: { isAdmin: boolean }) {
           </button>
         </div>
       )}
+      <ReturnTimeField isAdmin={isAdmin} />
     </section>
+  );
+}
+
+/**
+ * How long the livreur takes from the suppliers back to the magasin: after
+ * « Je rentre au magasin », the counter sees departure + this time as the
+ * estimated arrival, and a reminder 5 minutes before (2026-12-11).
+ */
+function ReturnTimeField({ isAdmin }: { isAdmin: boolean }) {
+  const [minutes, setMinutes] = useState("");
+  const [ready, setReady] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    void loadTourReturns(createClient())
+      .then((d) => {
+        if (!alive || !d) return;
+        setMinutes(String(d.returnMinutes));
+        setReady(true);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  if (!ready) return null;
+  const value = Number(minutes);
+  const valid = Number.isInteger(value) && value >= 5 && value <= 180;
+
+  const save = async () => {
+    setSaving(true);
+    setNote(null);
+    try {
+      await setTourReturnMinutes(createClient(), value);
+      setNote(`Temps de retour enregistré : ${value} min.`);
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : String(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="ts-return">
+      <label className="od-label" htmlFor="ts-return-minutes">
+        Temps de retour des fournisseurs au magasin
+      </label>
+      <div className="ts-return-row">
+        <input
+          id="ts-return-minutes"
+          className="od-input"
+          type="number"
+          min={5}
+          max={180}
+          step={5}
+          value={minutes}
+          disabled={!isAdmin}
+          onChange={(e) => setMinutes(e.target.value)}
+        />
+        <span>min</span>
+        {isAdmin && (
+          <button type="button" className="od-btn od-btn--ghost" disabled={saving || !valid} onClick={() => void save()}>
+            {saving ? <Loader2 className="h-4 w-4 nc-spin" /> : <Save className="h-4 w-4" />} Enregistrer
+          </button>
+        )}
+      </div>
+      <p className="st-cmd-hint">
+        Quand le livreur déclare « Je rentre au magasin », le comptoir voit l&apos;arrivée estimée (départ + ce temps) et un rappel 5 min
+        avant. Le bouton du livreur reste verrouillé jusqu&apos;à l&apos;heure « commandes jusqu&apos;à » de sa tournée.
+      </p>
+      {note && <p className="st-cmd-hint">{note}</p>}
+    </div>
   );
 }

@@ -7,8 +7,8 @@ import {
   ChevronDown,
   Clock3,
   CloudOff,
-  Flag,
   Loader2,
+  Lock,
   Play,
   RotateCcw,
   Store,
@@ -17,7 +17,8 @@ import {
   Warehouse,
   Wrench,
 } from "lucide-react";
-import { useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { addMinutes, countdownText, departureGate, hhmm } from "@/lib/data/tour-return";
 import {
   buildDayOverview,
   departureText,
@@ -66,6 +67,11 @@ type Props = {
   onTourStatus: (tour: SupplierTour, status: TourStatus, left: number) => void;
   /** Reporter à la tournée suivante — a move, so it needs the network. */
   onDefer: (line: TourLine, next: NextTour) => void;
+  /** « Demander un départ anticipé » / « Je suis arrivé au magasin » — network required. */
+  onRequestEarly: (tour: SupplierTour) => void;
+  onArrived: (tour: SupplierTour) => void;
+  /** The tour whose request is on its way to the server. */
+  busyTour: string | null;
   deferring: ReadonlySet<string>;
   online: boolean;
 };
@@ -108,6 +114,9 @@ export function TourTab({
   onPickup,
   onTourStatus,
   onDefer,
+  onRequestEarly,
+  onArrived,
+  busyTour,
   deferring,
   online,
 }: Props) {
@@ -250,11 +259,6 @@ export function TourTab({
                     <Play /> Démarrer la tournée
                   </button>
                 )}
-                {tour.status === "EN_COURS" && (
-                  <button type="button" className="lv-hero-btn" onClick={() => onTourStatus(tour, "TERMINEE", stats.pending)}>
-                    <Flag /> Tournée terminée
-                  </button>
-                )}
                 {tour.status === "TERMINEE" && (
                   <button type="button" className="lv-hero-btn lv-hero-btn--ghost" onClick={() => onTourStatus(tour, "EN_COURS", stats.pending)}>
                     <RotateCcw /> Reprendre la tournée
@@ -263,6 +267,32 @@ export function TourTab({
               </div>
             )}
           </section>
+
+          {isToday && tour.status !== "PLANIFIEE" && (
+            <ReturnPanel
+              tour={tour}
+              lines={lines}
+              returnMinutes={board.returnMinutes}
+              online={online}
+              busy={busyTour === tour.id}
+              onLeave={() => onTourStatus(tour, "TERMINEE", 0)}
+              onRequestEarly={() => onRequestEarly(tour)}
+              onArrived={() => onArrived(tour)}
+              renderPart={(l) => (
+                <PartRow
+                  key={l.id}
+                  line={l}
+                  livreurId={livreurId}
+                  queued={queuedLines.has(l.id)}
+                  deferring={deferring.has(l.id)}
+                  canDefer={online && isToday}
+                  next={next}
+                  onPickup={onPickup}
+                  onDefer={onDefer}
+                />
+              )}
+            />
+          )}
 
           {others.length > 0 && (
             <section aria-label="Autres tournées du jour">
@@ -369,6 +399,128 @@ export function TourTab({
         </>
       )}
     </>
+  );
+}
+
+/** A clock for the countdown: every second when `fast`, else every 15 s. */
+function useNow(fast: boolean): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), fast ? 1_000 : 15_000);
+    return () => window.clearInterval(id);
+  }, [fast]);
+  return now;
+}
+
+/**
+ * « Je rentre au magasin » (2026-12-11, user's mockup « Livreur · avant le
+ * cutoff »): the cutoff countdown, the parts still to treat, the locked
+ * button and « Demander un départ anticipé »; then « En route » and the arrival.
+ */
+function ReturnPanel({
+  tour,
+  lines,
+  returnMinutes,
+  online,
+  busy,
+  onLeave,
+  onRequestEarly,
+  onArrived,
+  renderPart,
+}: {
+  tour: SupplierTour;
+  lines: TourLine[];
+  returnMinutes: number;
+  online: boolean;
+  busy: boolean;
+  onLeave: () => void;
+  onRequestEarly: () => void;
+  onArrived: () => void;
+  renderPart: (line: TourLine) => React.ReactNode;
+}) {
+  // Ticks every second while a cutoff is ahead (the countdown), else every 15 s.
+  const now = useNow(tour.status === "EN_COURS" && Boolean(tour.cutoffAt));
+  const gate = departureGate(tour, lines, now);
+
+  if (tour.status === "TERMINEE") {
+    const eta = addMinutes(tour.completedAt, returnMinutes);
+    return (
+      <section className="lv-return lv-return--road" aria-label="Retour au magasin">
+        {tour.arrivedAt ? (
+          <p className="lv-return-title">
+            <Store /> Arrivé au magasin à {hhmm(tour.arrivedAt)}
+          </p>
+        ) : (
+          <>
+            <span className="lv-return-pill lv-return-pill--road">En route vers le magasin</span>
+            <div className="lv-return-times">
+              <div>
+                <span>Départ déclaré</span>
+                <strong>{hhmm(tour.completedAt)}</strong>
+              </div>
+              <div className="lv-return-times-eta">
+                <span>Arrivée estimée</span>
+                <strong>{hhmm(eta)}</strong>
+              </div>
+            </div>
+            <p className="lv-return-sub">Le magasin est prévenu : il prépare la réception.</p>
+            <button type="button" className="lv-return-btn" disabled={busy || !online} onClick={onArrived}>
+              {busy ? <Loader2 className="nc-spin" /> : <Store />} Je suis arrivé au magasin
+            </button>
+            {!online && <p className="lv-return-reason">Il faut du réseau pour signaler l&apos;arrivée.</p>}
+          </>
+        )}
+      </section>
+    );
+  }
+
+  const pending = lines.filter((l) => pickupState(l) === "pending");
+  return (
+    <section className="lv-return" aria-label="Retour au magasin">
+      {gate.cutoffAt && (
+        <div className={`lv-cutoff${gate.cutoffPassed || gate.earlyApproved ? " lv-cutoff--passed" : ""}`}>
+          <Clock3 className="lv-cutoff-icon" aria-hidden />
+          <div>
+            <span className="lv-return-pill">
+              {gate.cutoffPassed ? "Cutoff passé" : gate.earlyApproved ? "Départ anticipé autorisé" : "Tournée ouverte"}
+            </span>
+            <p className="lv-cutoff-time">Cutoff : {hhmm(gate.cutoffAt)}</p>
+            <p className="lv-cutoff-left">{gate.cutoffPassed ? "Liste complète" : `Encore ${countdownText(gate.untilCutoff)}`}</p>
+            <p className="lv-cutoff-sub">
+              {gate.cutoffPassed
+                ? "Plus aucune pièce ne part sur cette tournée."
+                : gate.earlyApproved
+                  ? "Le magasin vous autorise à rentrer plus tôt."
+                  : "Des pièces peuvent encore être ajoutées."}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {pending.length > 0 && (
+        <>
+          <p className="lv-return-title">
+            {pending.length} référence{pending.length > 1 ? "s" : ""} à traiter
+          </p>
+          <div className="lv-return-parts">{pending.map((l) => renderPart(l))}</div>
+        </>
+      )}
+      <p className="lv-return-note">Chaque référence doit être récupérée ou signalée.</p>
+
+      <button type="button" className="lv-return-btn" disabled={!gate.canLeave || busy} onClick={onLeave}>
+        {gate.canLeave ? <Truck /> : <Lock />} Je rentre au magasin
+      </button>
+      {!gate.canLeave && <p className="lv-return-reason">{gate.reason}</p>}
+      {!gate.cutoffPassed &&
+        !gate.earlyApproved &&
+        (gate.earlyRequested ? (
+          <p className="lv-return-wait">Départ anticipé demandé · en attente du magasin</p>
+        ) : (
+          <button type="button" className="lv-return-link" disabled={busy || !online} onClick={onRequestEarly}>
+            Demander un départ anticipé
+          </button>
+        ))}
+    </section>
   );
 }
 

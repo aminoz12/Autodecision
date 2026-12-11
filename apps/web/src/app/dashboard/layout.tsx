@@ -6,6 +6,7 @@ import { Topbar } from "@/components/layout/Topbar";
 import { NotificationsProvider } from "@/components/providers/NotificationsProvider";
 import { NewVersionNotice } from "@/components/ui/NewVersionNotice";
 import { UnavailablePartsAlert } from "@/components/tournees/UnavailablePartsAlert";
+import { TourReturnAlert } from "@/components/tournees/TourReturn";
 
 export default function DashboardLayout({
   children,
@@ -19,6 +20,7 @@ export default function DashboardLayout({
         <Sidebar />
         <main className="dashboard-main">
           <Topbar />
+          <TourReturnAlert />
           <UnavailablePartsAlert />
           <BackBar />
           <BillingGate>{children}</BillingGate>

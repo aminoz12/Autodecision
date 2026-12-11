@@ -28,6 +28,7 @@ import {
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { OPEN_TOUR_LINE_EVENT, type OpenTourLineDetail } from "@/lib/data/unavailable-alerts";
+import { TourReturnPanel } from "@/components/tournees/TourReturn";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Toast } from "@/components/ui/Toast";
 import { createClient } from "@/lib/supabase/client";
@@ -776,6 +777,9 @@ export default function TourneesPage() {
           </button>
         </div>
       </header>
+
+      {/* « Réception des tournées »: the livreur declared « Je rentre au magasin » (2026-12-11). */}
+      <TourReturnPanel />
 
       {error && <div className="nc-error">{error}</div>}
       <Toast message={notice} onClose={() => setNotice(null)} />

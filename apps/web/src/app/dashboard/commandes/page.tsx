@@ -25,7 +25,7 @@ import {
   PackageOpen,
 } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { loadStaffNames } from "@/lib/data/tablet";
 import {
@@ -164,6 +164,17 @@ export default function ReceptionCommandesPage() {
   /** The order just completed by a pointing: its « and now? » sheet is open. */
   const [doneId, setDoneId] = useState<string | null>(null);
 
+  // « Voir les pièces de la tournée » (livreur on his way back): ?tournee=<name>
+  // opens the board filtered on that tournée once it is loaded.
+  const tourParam = useRef<string | null>(null);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const wanted = params.get("tournee");
+    if (!wanted) return;
+    tourParam.current = wanted;
+    window.history.replaceState(null, "", window.location.pathname);
+  }, []);
+
   /** Reloads the board; returns it (null when it could not be read). */
   const load = useCallback(async (): Promise<BoardLine[] | null> => {
     if (!orgId) return null;
@@ -179,6 +190,10 @@ export default function ReceptionCommandesPage() {
         loadSavSettingsSafe(supabase).catch(() => null),
       ]);
       setBoard(b);
+      if (tourParam.current) {
+        setTourFilter(tourParam.current);
+        tourParam.current = null;
+      }
       setAutoSmsReady(sav?.settings.autoSmsReady ?? false);
       setStaffNames(names);
       setLivreurs(l);

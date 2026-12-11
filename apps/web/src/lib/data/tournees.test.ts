@@ -118,7 +118,7 @@ describe("parseSupplierTourBoard", () => {
     expect(board.lines[1].pickupStatus).toBeNull();
     expect(board.lines[0]).toMatchObject({ deliveryLivreurId: null, deliveryLivreur: null });
     expect(board.defaults).toEqual({ "Tournée 1": { livreurId: "lv1", livreurName: "Rachid" } });
-    expect(parseSupplierTourBoard(null)).toEqual({ date: "", tours: [], lines: [], defaults: {}, upcoming: [], returns: [], schedule: DEFAULT_TOUR_SCHEDULE });
+    expect(parseSupplierTourBoard(null)).toEqual({ date: "", tours: [], lines: [], defaults: {}, upcoming: [], returns: [], schedule: DEFAULT_TOUR_SCHEDULE, returnMinutes: 20 });
   });
 
   it("keeps the upcoming days with parts, in date order", () => {
@@ -407,6 +407,7 @@ describe("livreur view", () => {
       upcoming: [],
       returns: [],
       schedule: DEFAULT_TOUR_SCHEDULE,
+      returnMinutes: 20,
       tours: [tour({ id: "t1", name: "Tournée 1" })],
       lines: [line({ id: "a" }), line({ id: "b" })],
     };

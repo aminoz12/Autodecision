@@ -62,6 +62,7 @@ import {
   type TourStop,
 } from "@/lib/data/delivery";
 import { completeReturnLeg, deferLineToNextTour, setLinePickup, setSupplierTourStatus, type TourReturn } from "@/lib/data/tournees";
+import { markTourArrived, requestEarlyDeparture } from "@/lib/data/tour-return";
 import {
   clearTourCache,
   flushOutbox,
@@ -399,7 +400,11 @@ export default function LivreurPage() {
     try {
       if (!navigator.onLine) throw new DeliveryNetworkError("offline");
       await setSupplierTourStatus(supabase, tour.id, status);
-      setNotice(status === "TERMINEE" ? `${tour.name} terminée : le magasin est prévenu.` : `${tour.name} ${status === "EN_COURS" ? "démarrée" : "mise à jour"}.`);
+      setNotice(
+        status === "TERMINEE"
+          ? `Départ déclaré : le magasin sait que vous rentrez.`
+          : `${tour.name} ${status === "EN_COURS" ? "démarrée" : "mise à jour"}.`,
+      );
       void refreshPickups();
     } catch (e) {
       if (isNetworkError(e)) {
@@ -416,6 +421,30 @@ export default function LivreurPage() {
       }
     }
   };
+
+  /* ---- Retour au magasin : départ anticipé, arrivée (réseau requis) ---- */
+  const [busyTour, setBusyTour] = useState<string | null>(null);
+  const tourAction = async (tour: SupplierTour, run: () => Promise<void>, done: string) => {
+    if (!navigator.onLine) {
+      setPickupsError("Pas de réseau : réessayez dès que le téléphone capte.");
+      return;
+    }
+    setBusyTour(tour.id);
+    setPickupsError(null);
+    try {
+      await run();
+      setNotice(done);
+      void refreshPickups();
+    } catch (e) {
+      setPickupsError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusyTour(null);
+    }
+  };
+  const askEarlyDeparture = (tour: SupplierTour) =>
+    tourAction(tour, () => requestEarlyDeparture(supabase, tour.id), "Demande envoyée : le magasin vous répond ici même.");
+  const declareArrival = (tour: SupplierTour) =>
+    tourAction(tour, () => markTourArrived(supabase, tour.id), "Arrivée enregistrée : bonne réception !");
 
   /* ---- Reporter une pièce à la tournée suivante (un déplacement : réseau requis) ---- */
   const [deferring, setDeferring] = useState<ReadonlySet<string>>(() => new Set());
@@ -783,6 +812,9 @@ export default function LivreurPage() {
             onPickup={(l, s) => void pickupPart(l, s)}
             onTourStatus={(t, s, left) => void changeTourStatus(t, s, left)}
             onDefer={(l, next) => void deferPart(l, next)}
+            onRequestEarly={(t) => void askEarlyDeparture(t)}
+            onArrived={(t) => void declareArrival(t)}
+            busyTour={busyTour}
             deferring={deferring}
             online={online}
           />

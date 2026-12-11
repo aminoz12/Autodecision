@@ -93,6 +93,15 @@ export type SupplierTour = {
   note: string | null;
   livreurId: string | null;
   livreurName: string | null;
+  /*
+   * Retour au magasin (migration 20261211020000; absent before it):
+   * the order cutoff, after which the livreur may head back, the early
+   * departure he asked for / the magasin allowed, his arrival.
+   */
+  cutoffAt?: string | null;
+  arrivedAt?: string | null;
+  earlyRequestedAt?: string | null;
+  earlyApprovedAt?: string | null;
 };
 
 export type TourLine = {
@@ -195,6 +204,8 @@ export type SupplierTourBoard = {
   returns: TourReturn[];
   /** The magasin's week (Paramètres → Tournées). */
   schedule: TourSchedule;
+  /** Minutes from the suppliers back to the magasin (estimated arrival); 20 by default. */
+  returnMinutes: number;
 };
 
 /* ------------------------------------------------------------------ */
@@ -275,6 +286,7 @@ export function parseSupplierTourBoard(json: unknown): SupplierTourBoard {
     upcoming,
     returns: parseReturns(r.returns),
     schedule: parseTourSchedule(r.schedule),
+    returnMinutes: num(r.return_minutes) || 20,
     tours: tours
       .map((raw) => {
         const t = (raw ?? {}) as Record<string, unknown>;
@@ -288,6 +300,10 @@ export function parseSupplierTourBoard(json: unknown): SupplierTourBoard {
           note: text(t.note),
           livreurId: text(t.livreur_id),
           livreurName: text(t.livreur_name),
+          cutoffAt: text(t.cutoff_at),
+          arrivedAt: text(t.arrived_at),
+          earlyRequestedAt: text(t.early_requested_at),
+          earlyApprovedAt: text(t.early_approved_at),
         };
       })
       .filter((t) => t.id),
