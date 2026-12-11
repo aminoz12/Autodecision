@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { OPEN_TOUR_LINE_EVENT, type OpenTourLineDetail } from "@/lib/data/unavailable-alerts";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Toast } from "@/components/ui/Toast";
 import { createClient } from "@/lib/supabase/client";
@@ -372,6 +373,9 @@ export default function TourneesPage() {
 
   /** Only the latest request may update the board (date changes, polling). */
   const seq = useRef(0);
+  /** A line the unavailable-part alert asked to open, once its board is loaded. */
+  const pendingLine = useRef<string | null>(null);
+  const [openTick, setOpenTick] = useState(0);
 
   const refresh = useCallback(
     async (quiet = false) => {
@@ -382,6 +386,11 @@ export default function TourneesPage() {
         const fresh = await loadSupplierTourBoard(supabase, date);
         if (seq.current !== mine) return;
         setBoard(fresh);
+        const wanted = pendingLine.current;
+        if (wanted && fresh.lines.some((l) => l.id === wanted)) {
+          pendingLine.current = null;
+          setOpenLineId(wanted);
+        }
         setSyncedAt(Date.now());
         setError(null);
       } catch (e) {
@@ -398,7 +407,7 @@ export default function TourneesPage() {
 
   useEffect(() => {
     void refresh();
-  }, [refresh]);
+  }, [refresh, openTick]);
 
   useEffect(() => {
     const clock = window.setInterval(() => setNow(new Date()), 15_000);
@@ -434,6 +443,32 @@ export default function TourneesPage() {
       cancelled = true;
     };
   }, [supabase, orgId]);
+
+  // « Voir la tournée » from the unavailable-part alert: ?date=…&ligne=… when
+  // coming from another page, an event when this page is already open.
+  useEffect(() => {
+    const show = (d: string | null, lineId: string | null) => {
+      if (d && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(d)) {
+        setDate(d);
+        setTourFilter("");
+      }
+      if (lineId) {
+        pendingLine.current = lineId;
+        setOpenTick((t) => t + 1);
+      }
+    };
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("ligne")) {
+      show(params.get("date"), params.get("ligne"));
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+    const onOpen = (e: Event) => {
+      const detail = (e as CustomEvent<OpenTourLineDetail>).detail;
+      show(detail.date, detail.lineId);
+    };
+    window.addEventListener(OPEN_TOUR_LINE_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_TOUR_LINE_EVENT, onOpen);
+  }, []);
 
   const goDate = (next: string) => {
     if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(next) || next === date) return;
