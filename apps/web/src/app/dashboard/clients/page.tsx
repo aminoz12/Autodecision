@@ -18,6 +18,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { seesAccountFigures } from "@/lib/spaces";
 import { TableSkeleton } from "@/components/ui/TableSkeleton";
 import { createClient } from "@/lib/supabase/client";
 import { fmtMoney } from "@/lib/data/saas";
@@ -52,6 +53,8 @@ type Sort = "name" | "recent" | "revenue" | "points";
 
 export default function ClientsParticuliersPage() {
   const { profile } = useAuth();
+  // CA and « reste à payer » per client are for the magasin owner only (2026-12-13).
+  const showFigures = seesAccountFigures(profile);
   const orgId = profile?.organization_id;
   const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
@@ -193,8 +196,12 @@ export default function ClientsParticuliersPage() {
 
       <div className="ga-stats">
         <div className="ga-stat"><span className="ga-stat-icon" style={{ background: "#EEF2FF", color: "#4F46E5" }}><Users className="h-5 w-5" /></span><div><p className="ga-stat-value">{totals.total}</p><p className="ga-stat-label">Clients ({totals.withOrders} avec commande)</p></div></div>
-        <div className="ga-stat"><span className="ga-stat-icon" style={{ background: "#DBEAFE", color: "#2563EB" }}><ShoppingCart className="h-5 w-5" /></span><div><p className="ga-stat-value">{fmtMoney(totals.revenue)}</p><p className="ga-stat-label">CA particuliers</p></div></div>
-        <div className="ga-stat"><span className="ga-stat-icon" style={{ background: "#FEF3C7", color: "#EA580C" }}><Wallet className="h-5 w-5" /></span><div><p className="ga-stat-value">{fmtMoney(totals.outstanding)}</p><p className="ga-stat-label">Reste à payer</p></div></div>
+        {showFigures && (
+          <>
+            <div className="ga-stat"><span className="ga-stat-icon" style={{ background: "#DBEAFE", color: "#2563EB" }}><ShoppingCart className="h-5 w-5" /></span><div><p className="ga-stat-value">{fmtMoney(totals.revenue)}</p><p className="ga-stat-label">CA particuliers</p></div></div>
+            <div className="ga-stat"><span className="ga-stat-icon" style={{ background: "#FEF3C7", color: "#EA580C" }}><Wallet className="h-5 w-5" /></span><div><p className="ga-stat-value">{fmtMoney(totals.outstanding)}</p><p className="ga-stat-label">Reste à payer</p></div></div>
+          </>
+        )}
         <div className="ga-stat"><span className="ga-stat-icon" style={{ background: "#FEF9C3", color: "#A16207" }}><Award className="h-5 w-5" /></span><div><p className="ga-stat-value">{totals.points.toLocaleString("fr-FR")} pts</p><p className="ga-stat-label">Points en circulation · {totals.gold} client(s) Or</p></div></div>
       </div>
 
@@ -220,7 +227,7 @@ export default function ClientsParticuliersPage() {
           <select className="od-select-native" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
             <option value="recent">Dernière commande</option>
             <option value="name">Nom</option>
-            <option value="revenue">Chiffre d&apos;affaires</option>
+            {showFigures && <option value="revenue">Chiffre d&apos;affaires</option>}
             <option value="points">Points fidélité</option>
           </select>
         </label>
@@ -239,8 +246,8 @@ export default function ClientsParticuliersPage() {
                 <th>Véhicule</th>
                 <th className="rl-th-center">Commandes</th>
                 <th>Dernière commande</th>
-                <th className="rl-th-center">CA</th>
-                <th className="rl-th-center">Reste dû</th>
+                {showFigures && <th className="rl-th-center">CA</th>}
+                {showFigures && <th className="rl-th-center">Reste dû</th>}
                 <th>Fidélité</th>
               </tr>
             </thead>
@@ -270,14 +277,16 @@ export default function ClientsParticuliersPage() {
                   </td>
                   <td className="rl-th-center rl-qte">{c.orders}</td>
                   <td className="rl-muted-strong">{frDate(c.lastOrderAt)}</td>
-                  <td className="rl-th-center rl-qte">{fmtMoney(c.revenue)}</td>
-                  <td className="rl-th-center">
-                    {c.outstanding > 0 ? (
-                      <span className="rt-badge rt-badge--red">{fmtMoney(c.outstanding)}</span>
-                    ) : (
-                      <span className="rl-muted">—</span>
-                    )}
-                  </td>
+                  {showFigures && <td className="rl-th-center rl-qte">{fmtMoney(c.revenue)}</td>}
+                  {showFigures && (
+                    <td className="rl-th-center">
+                      {c.outstanding > 0 ? (
+                        <span className="rt-badge rt-badge--red">{fmtMoney(c.outstanding)}</span>
+                      ) : (
+                        <span className="rl-muted">—</span>
+                      )}
+                    </td>
+                  )}
                   <td>
                     <span className="cl-fid">
                       <span className={`cl-tier cl-tier--${c.tier.cls}`}>
@@ -291,7 +300,7 @@ export default function ClientsParticuliersPage() {
               ))}
               {!loading && filtered.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="rc-empty-cell">
+                  <td colSpan={showFigures ? 8 : 6} className="rc-empty-cell">
                     {rows.length === 0
                       ? "Aucun client particulier pour le moment — ils sont créés automatiquement à la première commande."
                       : "Aucun client ne correspond à la recherche."}

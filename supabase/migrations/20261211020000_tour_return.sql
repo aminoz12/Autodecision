@@ -17,7 +17,9 @@
 --  4. request_early_departure / answer_early_departure / mark_tour_arrived /
 --     set_tour_return_minutes / tour_returns_status (bandeau du comptoir).
 --  5. supplier_tour_board : cutoff_at, arrived_at, early_* par tournée,
---     return_minutes. Base : définitions en production le 2026-12-11.
+--     return_minutes ; delivery_client par pièce partie en livraison (le
+--     nom du client sur l'étiquette « Livraison », 2026-12-13).
+--     Base : définitions en production le 2026-12-11.
 
 -- 1. ---------------------------------------------------------------------
 alter table public.delivery_tours
@@ -508,6 +510,9 @@ begin
           -- Commande déjà partie en livraison (case « Livraison » / envoi au livreur) : la pièce va au garage.
           'delivery_livreur_id', case when o.livreur_id is not null and o.workflow_status = 'IN_TRANSIT'::public.orders_workflow_status_enum then o.livreur_id end,
           'delivery_livreur', case when o.livreur_id is not null and o.workflow_status = 'IN_TRANSIT'::public.orders_workflow_status_enum then lv.name end,
+          -- Le client à qui la pièce part en livraison (étiquette « Livraison · client », 2026-12-13), livreur compris.
+          'delivery_client', case when o.livreur_id is not null and o.workflow_status = 'IN_TRANSIT'::public.orders_workflow_status_enum
+            then coalesce(c.name, nullif(o.client_phone, '-'), 'Client comptoir') end,
           'is_restock', coalesce(o.is_restock, false),
           -- La caisse où ranger la pièce : réappro stock, commande d'un garage, ou client comptoir.
           'kind', case

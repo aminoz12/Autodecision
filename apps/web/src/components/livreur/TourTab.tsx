@@ -282,6 +282,7 @@ export function TourTab({
                 <PartRow
                   key={l.id}
                   line={l}
+                  showSupplier
                   livreurId={livreurId}
                   queued={queuedLines.has(l.id)}
                   deferring={deferring.has(l.id)}
@@ -474,7 +475,10 @@ function ReturnPanel({
     );
   }
 
-  const pending = lines.filter((l) => pickupState(l) === "pending");
+  // Grouped by supplier: the livreur sees where each part waits (2026-12-13).
+  const pending = lines
+    .filter((l) => pickupState(l) === "pending")
+    .sort((a, b) => a.supplier.localeCompare(b.supplier, "fr") || a.reference.localeCompare(b.reference, "fr"));
   return (
     <section className="lv-return" aria-label="Retour au magasin">
       {gate.cutoffAt && (
@@ -526,6 +530,7 @@ function ReturnPanel({
 
 function PartRow({
   line,
+  showSupplier = false,
   livreurId,
   queued,
   deferring,
@@ -535,6 +540,8 @@ function PartRow({
   onDefer,
 }: {
   line: TourLine;
+  /** Outside its supplier's accordion, the row names the supplier. */
+  showSupplier?: boolean;
   livreurId: string | null;
   queued: boolean;
   deferring: boolean;
@@ -588,6 +595,11 @@ function PartRow({
           )}
           {queued && <CloudOff className="lv-queued" aria-label="En attente de réseau" />}
         </p>
+        {showSupplier && (
+          <p className="lv-part-sup">
+            <Store aria-hidden /> {line.supplier}
+          </p>
+        )}
         <p className="lv-part-meta">
           {line.designation} · {line.vendeur}
         </p>

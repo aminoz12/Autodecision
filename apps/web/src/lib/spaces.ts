@@ -53,3 +53,13 @@ export function homeSpace(profile: ProfileLike, email?: string | null): string {
 export function loginFor(profile: ProfileLike, email?: string | null): string {
   return SPACE_LOGIN[accountSpace(profile, email) ?? "caissier"];
 }
+
+/**
+ * Garage figures (CA, encours, relevé, règlements) and client balances are
+ * for the magasin owner only (user, 2026-12-13): a caissier sells and
+ * points parts but does not see how much a garage buys or owes. Display
+ * rule; the order-level amounts a cashier needs to take a payment stay.
+ */
+export function seesAccountFigures(profile: Pick<UserProfile, "role" | "client_id"> | null | undefined): boolean {
+  return profile?.role === "ADMIN" && !profile.client_id;
+}

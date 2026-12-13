@@ -1255,7 +1255,7 @@ export default function TourneesPage() {
                           <dt>Livraison</dt>
                           <dd>
                             <span className="tf-deliver tf-deliver--lg">
-                              <Truck className="h-3.5 w-3.5" /> Déjà partie en livraison{openLine.deliveryLivreur ? ` — ${openLine.deliveryLivreur}` : ""}
+                              <Truck className="h-3.5 w-3.5" /> Déjà partie en livraison{(openLine.deliveryClient ?? openLine.client) ? ` chez ${openLine.deliveryClient ?? openLine.client}` : ""}{openLine.deliveryLivreur ? ` — ${openLine.deliveryLivreur}` : ""}
                             </span>
                           </dd>
                         </div>

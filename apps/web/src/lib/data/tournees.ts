@@ -138,20 +138,29 @@ export type TourLine = {
    */
   deliveryLivreurId: string | null;
   deliveryLivreur: string | null;
+  /**
+   * Who the part is delivered to (garage or client name), sent to the
+   * livreur too for a part already out for delivery (migration 20261211020000).
+   */
+  deliveryClient?: string | null;
 };
 
 /**
- * Red « Livraison » tag on a part whose order is already out with a livreur:
- * « Livraison » when it is this livreur's own delivery (or nobody is logged in
- * as a livreur: the counter), « Livraison · Rachid » when a colleague has it.
+ * Red « Livraison » tag on a part whose order is already out with a livreur,
+ * with the client it goes to (user, 2026-12-13): « Livraison · Garage Dupont »
+ * for this livreur's own delivery (or the counter), « Livraison · Garage
+ * Dupont (Rachid) » when a colleague has it.
  */
 export function deliveryTag(
-  line: Pick<TourLine, "deliveryLivreurId" | "deliveryLivreur">,
+  line: Pick<TourLine, "deliveryLivreurId" | "deliveryLivreur" | "deliveryClient" | "client">,
   livreurId: string | null,
 ): string | null {
   if (!line.deliveryLivreurId) return null;
-  if (!livreurId || line.deliveryLivreurId === livreurId || !line.deliveryLivreur) return "Livraison";
-  return `Livraison · ${line.deliveryLivreur}`;
+  // The counter already knows the client of every line; a livreur gets it for deliveries only.
+  const client = line.deliveryClient ?? line.client ?? null;
+  const tag = client ? `Livraison · ${client}` : "Livraison";
+  if (!livreurId || line.deliveryLivreurId === livreurId || !line.deliveryLivreur) return tag;
+  return client ? `${tag} (${line.deliveryLivreur})` : `Livraison · ${line.deliveryLivreur}`;
 }
 
 /** The crate a picked part goes to: a garage order, a counter client, or the stock. */
@@ -333,6 +342,7 @@ export function parseSupplierTourBoard(json: unknown): SupplierTourBoard {
           client: text(l.client),
           deliveryLivreurId: text(l.delivery_livreur_id),
           deliveryLivreur: text(l.delivery_livreur),
+          deliveryClient: text(l.delivery_client),
         };
       })
       .filter((l) => l.id && l.tourId && l.supplierId),

@@ -28,6 +28,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { seesAccountFigures } from "@/lib/spaces";
 import { MergeClientDialog, mergeTargetHref } from "@/components/clients/MergeClientDialog";
 import { ClientSavStrip } from "@/components/sav/ClientSavStrip";
 import { Toast } from "@/components/ui/Toast";
@@ -93,6 +94,8 @@ export default function ClientProfilePage() {
   const params = useParams<{ id: string }>();
   const clientId = params?.id ?? "";
   const { profile } = useAuth();
+  // « Total acheté » and « reste à payer » are for the magasin owner only (2026-12-13).
+  const showFigures = seesAccountFigures(profile);
   const orgId = profile?.organization_id;
   const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
@@ -356,8 +359,12 @@ export default function ClientProfilePage() {
 
         <div className="cl-kpis">
           <div className="cl-kpi"><span className="cl-kpi-icon" style={{ background: "#DBEAFE", color: "#2563EB" }}><ShoppingCart className="h-4 w-4" /></span><span><strong>{client.orders}</strong><em>Commandes</em></span></div>
-          <div className="cl-kpi"><span className="cl-kpi-icon" style={{ background: "#DCFCE7", color: "#059669" }}><Wallet className="h-4 w-4" /></span><span><strong>{fmtMoney(client.revenue)}</strong><em>Total acheté</em></span></div>
-          <div className="cl-kpi"><span className="cl-kpi-icon" style={{ background: client.outstanding > 0 ? "#FEE2E2" : "#F1F5F9", color: client.outstanding > 0 ? "#DC2626" : "#64748B" }}><Receipt className="h-4 w-4" /></span><span><strong>{fmtMoney(client.outstanding)}</strong><em>Reste à payer</em></span></div>
+          {showFigures && (
+            <>
+              <div className="cl-kpi"><span className="cl-kpi-icon" style={{ background: "#DCFCE7", color: "#059669" }}><Wallet className="h-4 w-4" /></span><span><strong>{fmtMoney(client.revenue)}</strong><em>Total acheté</em></span></div>
+              <div className="cl-kpi"><span className="cl-kpi-icon" style={{ background: client.outstanding > 0 ? "#FEE2E2" : "#F1F5F9", color: client.outstanding > 0 ? "#DC2626" : "#64748B" }}><Receipt className="h-4 w-4" /></span><span><strong>{fmtMoney(client.outstanding)}</strong><em>Reste à payer</em></span></div>
+            </>
+          )}
           <div className="cl-kpi"><span className="cl-kpi-icon" style={{ background: "#FEF9C3", color: "#A16207" }}><History className="h-4 w-4" /></span><span><strong>{frDate(client.lastOrderAt)}</strong><em>Dernière commande</em></span></div>
         </div>
       </section>

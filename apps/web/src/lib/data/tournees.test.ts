@@ -551,11 +551,16 @@ describe("étiquette « Livraison » (commande déjà partie avec un livreur)", 
   });
 
   it("labels the part for the livreur who has the delivery, and names a colleague otherwise", () => {
-    const mine = line({ id: "A", kind: "GARAGE", deliveryLivreurId: "lv1", deliveryLivreur: "Rachid" });
+    const mine = line({ id: "A", kind: "GARAGE", deliveryLivreurId: "lv1", deliveryLivreur: "Rachid", client: null });
     expect(deliveryTag(mine, "lv1")).toBe("Livraison");
     expect(deliveryTag(mine, "lv2")).toBe("Livraison · Rachid");
     // The counter (no livreur logged in) just sees that the part is already in delivery.
     expect(deliveryTag(mine, null)).toBe("Livraison");
+    // With the client it goes to (2026-12-13).
+    const named = { ...mine, deliveryClient: "Garage Dupont" };
+    expect(deliveryTag(named, "lv1")).toBe("Livraison · Garage Dupont");
+    expect(deliveryTag(named, "lv2")).toBe("Livraison · Garage Dupont (Rachid)");
+    expect(deliveryTag({ ...mine, client: "Garage Dupont" }, null)).toBe("Livraison · Garage Dupont");
     expect(deliveryTag(line({ id: "B", kind: "GARAGE" }), "lv1")).toBeNull();
     // Dispatched to a livreur whose name is unknown: the plain tag, nothing broken.
     expect(deliveryTag(line({ id: "C", deliveryLivreurId: "lv9", deliveryLivreur: null }), "lv1")).toBe("Livraison");

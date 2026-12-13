@@ -13,6 +13,7 @@ import {
   GitMerge,
   HandCoins,
   Loader2,
+  Lock,
   Mail,
   MapPin,
   Pencil,
@@ -29,6 +30,7 @@ import Link from "next/link";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { seesAccountFigures } from "@/lib/spaces";
 import { MergeClientDialog, mergeTargetHref } from "@/components/clients/MergeClientDialog";
 import { ReceiveReturnDialog } from "@/components/returns/ReceiveReturnDialog";
 import { GarageSavCard } from "@/components/sav/GarageSavCard";
@@ -101,6 +103,8 @@ export default function GarageDetailPage() {
   const router = useRouter();
   /** Deleting a garage or a client PRO is reserved to administrators (delete_client checks it too). */
   const isAdmin = profile?.role === "ADMIN";
+  /** The account (CA, encours, relevé, règlements) is for the magasin owner only (2026-12-13). */
+  const showFigures = seesAccountFigures(profile);
 
   const [garage, setGarage] = useState<GarageInfo | null>(null);
   const [orders, setOrders] = useState<GarageOrder[]>([]);
@@ -477,6 +481,28 @@ export default function GarageDetailPage() {
   }
 
   const balanceTone = statement.balance > 0 ? "#DC2626" : "#16A34A";
+
+  if (profile && !showFigures) {
+    return (
+      <div className="od-page">
+        <nav className="od-breadcrumb">
+          <Link href={listHref} className="od-breadcrumb-back">
+            <ArrowLeft className="h-3.5 w-3.5" /> {listLabel}
+          </Link>
+        </nav>
+        <section className="od-card acc-owner-only">
+          <Lock className="h-5 w-5" aria-hidden />
+          <div>
+            <p className="acc-owner-only-title">Compte réservé au propriétaire du magasin</p>
+            <p className="st-cmd-hint">
+              Le chiffre d&apos;affaires, l&apos;encours, le relevé et les règlements de {garage?.name ?? (isPro ? "ce client PRO" : "ce garage")}{" "}
+              ne sont visibles que par l&apos;administrateur. Pour une commande, passez par « Nouvelle commande ».
+            </p>
+          </div>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="od-page">

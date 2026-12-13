@@ -19,6 +19,7 @@ import {
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { seesAccountFigures } from "@/lib/spaces";
 import { createClient } from "@/lib/supabase/client";
 import {
   createGarage,
@@ -100,6 +101,8 @@ const WORDS = {
 export function AccountsScreen({ kind }: { kind: AccountKind }) {
   const w = WORDS[kind];
   const { profile } = useAuth();
+  // CA, encours and the account file are for the magasin owner only.
+  const showFigures = seesAccountFigures(profile);
   const [rows, setRows] = useState<GarageSummary[]>([]);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
@@ -268,8 +271,8 @@ export function AccountsScreen({ kind }: { kind: AccountKind }) {
       <div className="ga-stats">
         <div className="ga-stat"><span className="ga-stat-icon" style={{ background: "#EEF2FF", color: "#4F46E5" }}><Building2 className="h-5 w-5" /></span><div><p className="ga-stat-value">{totals.total}</p><p className="ga-stat-label">{w.total}</p></div></div>
         <div className="ga-stat"><span className="ga-stat-icon" style={{ background: "#DCFCE7", color: "#059669" }}><Building2 className="h-5 w-5" /></span><div><p className="ga-stat-value">{totals.active}</p><p className="ga-stat-label">Actifs</p></div></div>
-        <div className="ga-stat"><span className="ga-stat-icon" style={{ background: "#FEF3C7", color: "#EA580C" }}><Wallet className="h-5 w-5" /></span><div><p className="ga-stat-value">{fmtMoney(totals.outstanding)}</p><p className="ga-stat-label">Encours</p></div></div>
-        <div className="ga-stat"><span className="ga-stat-icon" style={{ background: "#DBEAFE", color: "#2563EB" }}><Wallet className="h-5 w-5" /></span><div><p className="ga-stat-value">{fmtMoney(totals.revenue)}</p><p className="ga-stat-label">CA total</p></div></div>
+        {showFigures && <div className="ga-stat"><span className="ga-stat-icon" style={{ background: "#FEF3C7", color: "#EA580C" }}><Wallet className="h-5 w-5" /></span><div><p className="ga-stat-value">{fmtMoney(totals.outstanding)}</p><p className="ga-stat-label">Encours</p></div></div>}
+        {showFigures && <div className="ga-stat"><span className="ga-stat-icon" style={{ background: "#DBEAFE", color: "#2563EB" }}><Wallet className="h-5 w-5" /></span><div><p className="ga-stat-value">{fmtMoney(totals.revenue)}</p><p className="ga-stat-label">CA total</p></div></div>}
       </div>
 
       {requests.length > 0 && (
@@ -322,14 +325,20 @@ export function AccountsScreen({ kind }: { kind: AccountKind }) {
             </div>
             <div className="ga-stats-row">
               <div className="ga-mini"><p className="ga-mini-val">{row.orders}</p><p className="ga-mini-lbl">Commandes</p></div>
-              <div className="ga-mini"><p className="ga-mini-val">{fmtMoney(row.revenue)}</p><p className="ga-mini-lbl">CA</p></div>
-              <div className="ga-mini"><p className={`ga-mini-val${row.outstanding > 0 ? " ga-mini-val--encours" : ""}`}>{fmtMoney(row.outstanding)}</p><p className="ga-mini-lbl">Encours</p></div>
+              {showFigures && (
+                <>
+                  <div className="ga-mini"><p className="ga-mini-val">{fmtMoney(row.revenue)}</p><p className="ga-mini-lbl">CA</p></div>
+                  <div className="ga-mini"><p className={`ga-mini-val${row.outstanding > 0 ? " ga-mini-val--encours" : ""}`}>{fmtMoney(row.outstanding)}</p><p className="ga-mini-lbl">Encours</p></div>
+                </>
+              )}
             </div>
-            <div className="ga-card-foot">
-              <Link href={`${w.base}/${row.id}`} className="od-btn od-btn--outline">
-                <Wallet className="h-4 w-4" /> Compte &amp; règlements
-              </Link>
-            </div>
+            {showFigures && (
+              <div className="ga-card-foot">
+                <Link href={`${w.base}/${row.id}`} className="od-btn od-btn--outline">
+                  <Wallet className="h-4 w-4" /> Compte &amp; règlements
+                </Link>
+              </div>
+            )}
           </article>
         ))}
         {!loading && filtered.length === 0 && (

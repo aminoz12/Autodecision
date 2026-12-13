@@ -1930,3 +1930,15 @@ table.nc-lines td.od-td-right.od-num-strong { white-space: nowrap; font-variant-
   .tr-title { font-size: 22px; }
 }
 @media print { .tr-banner, .tr-panel { display: none; } }
+
+/* Livreur: supplier of a part in the « références à traiter » list (2026-12-13) */
+.lv-part-sup { margin: 2px 0 0; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; color: var(--clr-primary); text-transform: uppercase; letter-spacing: 0.02em; }
+.lv-part-sup svg { width: 14px; height: 14px; flex: none; }
+
+/* Account figures reserved to the magasin owner (2026-12-13) */
+.acc-owner-only { display: flex; gap: 14px; align-items: flex-start; }
+.acc-owner-only > svg { flex: none; margin-top: 2px; color: var(--text-muted); }
+.acc-owner-only-title { margin: 0 0 4px; font-size: 16px; font-weight: 800; color: var(--text-primary); }
+
+/* Tournées: the « Livraison · client » tag stays on one line */
+.tf-deliver { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
