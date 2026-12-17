@@ -547,7 +547,7 @@ export default function GarageDetailPage() {
           {isAdmin && (
             <button
               type="button"
-              className="od-btn od-btn--danger"
+              className="od-btn od-btn--ghost od-btn--danger"
               onClick={() => {
                 setDeleteError(null);
                 setDeleteOpen(true);

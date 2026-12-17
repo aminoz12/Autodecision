@@ -211,7 +211,7 @@ export default function ClientsParticuliersPage() {
             <button
               key={t.id}
               type="button"
-              className={`rc-kind cl-tier-filter${tierFilter === t.id ? " rc-kind--active rc-kind--client" : ""}`}
+              className={`rc-kind cl-tier-filter${tierFilter === t.id ? " rc-kind--active" : ""}`}
               onClick={() => setTierFilter(t.id)}
             >
               {t.id && <Award className="h-4 w-4" />}

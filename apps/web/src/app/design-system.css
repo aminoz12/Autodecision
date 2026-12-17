@@ -1942,3 +1942,223 @@ table.nc-lines td.od-td-right.od-num-strong { white-space: nowrap; font-variant-
 
 /* Tournées: the « Livraison · client » tag stays on one line */
 .tf-deliver { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ==================================================================== */
+/*  UX PASS (2026-12-17) — shell, controls, headers, tables              */
+/*  Last layer: fixes found by screenshotting every page at 1440 / 390.  */
+/* ==================================================================== */
+
+/* ---- Shell on phones & tablets: the ☰ lives in the top bar. The old stand-alone
+   header row was a flex sibling of <main> and took a 234 px column beside the page. */
+.sidebar-mobile-header { display: none !important; }
+.topbar-menu-btn { display: none; }
+@media (max-width: 1023px) {
+  .topbar-menu-btn {
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    width: var(--control-h); height: var(--control-h); padding: 0; cursor: pointer;
+    border: 1px solid var(--border-strong); border-radius: var(--radius-control);
+    background: #fff; color: var(--text-secondary);
+  }
+  .topbar-menu-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+  .topbar-menu-btn svg { width: 18px; height: 18px; }
+}
+@media (pointer: coarse) { .topbar-menu-btn { min-width: 40px; min-height: 40px; } }
+
+/* ---- Top bar: the magasin switcher is a compact control, the search keeps the room */
+.topbar-search { min-width: 200px; }
+.topbar-actions .ms-switch { width: 230px; min-width: 0; max-width: 230px; }
+.topbar-actions .ms-switch select { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms-switch select { padding-left: 34px !important; }
+.ms-switch-icon { left: 11px; z-index: 1; }
+@media (max-width: 1350px) { .topbar-actions .ms-switch { width: 180px; max-width: 180px; } }
+@media (max-width: 1100px) { .topbar-actions .ms-switch { width: 150px; max-width: 150px; } }
+@media (max-width: 640px) {
+  .topbar-search { min-width: 0; }
+  .topbar { gap: 6px; }
+}
+
+/* ---- Sidebar: a counter badge no longer pushes « Suivi des commandes » onto two lines */
+:root { --sidebar-width: 240px; }
+.sidebar-nav-item { gap: 9px; padding-right: 8px; line-height: 1.3; }
+.sidebar-nav-label { min-width: 0; }
+.sidebar-nav-badge { min-width: 18px; height: 18px; padding: 0 5px; flex-shrink: 0; }
+
+/* ---- Page header: actions keep their row (search + button side by side) and only the
+   whole block drops under the title when the page is too narrow. */
+@media (min-width: 768px) {
+  .rl-header > :first-child, .rc-header > :first-child, .stk-header > :first-child, .rt-header > :first-child,
+  .dashboard-header > :first-child, .gp-header--row > :first-child, .tf-header > :first-child, .pr-header > :first-child {
+    flex: 1 1 360px; min-width: 0;
+  }
+}
+.rl-header-actions, .rc-header-actions, .rt-header-actions, .dashboard-header-right, .stk-header-actions, .gp-header-actions, .tf-header-actions {
+  flex: 0 1 auto; max-width: 100%; justify-content: flex-end;
+}
+.rl-header-actions .ga-search, .rl-header-actions .rt-search, .rl-header-actions .tf-search, .rl-header-actions .cl-search {
+  flex: 0 1 280px; min-width: 220px;
+}
+@media (min-width: 1024px) {
+  .rl-header-actions, .rc-header-actions, .rt-header-actions, .stk-header-actions, .gp-header-actions, .tf-header-actions { flex-wrap: nowrap; }
+}
+
+/* ---- Selects: one control everywhere. Native selects (sort, filters, motif…) get the
+   same border, height and chevron as the wrapped .od-select ones. */
+select:not(.od-select select):not([multiple]):not([size]) {
+  appearance: none; -webkit-appearance: none;
+  background-color: #fff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23697386' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 10px center; background-size: 16px 16px;
+  padding-right: 34px !important; cursor: pointer;
+}
+select:not(.od-select select):disabled { cursor: not-allowed; }
+select.od-select, select.od-select-native {
+  height: var(--control-h); min-width: 0; padding: 0 34px 0 12px;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-control);
+  font: inherit; font-size: 13.5px; font-weight: 500; color: var(--text-primary);
+}
+select.od-select:hover:enabled, select.od-select-native:hover:enabled { border-color: #AAB5C6; }
+select.od-select:focus, select.od-select-native:focus { outline: none; border-color: var(--clr-primary); box-shadow: 0 0 0 3px var(--clr-primary-ring); }
+.tf-filter select.od-select { min-width: 190px; height: var(--control-h); }
+.cl-sort { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+
+/* ---- Card titles with a leading icon: Tailwind preflight makes svg a block, so the
+   icon stacked above the text (« À réintégrer pour le stock » cards). */
+.stk-card-title { display: flex; align-items: center; gap: 8px; }
+.stk-card-title > svg { flex-shrink: 0; color: var(--text-muted); }
+
+/* ---- Order page: the parts table fits beside the payment rail at 1440 (it needed 961 px
+   for 738 and hid « Remettre » and the totals behind a scrollbar). */
+.od-table thead th, .od-table tbody td { padding-left: 10px !important; padding-right: 10px !important; }
+.od-table thead th:first-child, .od-table tbody td:first-child { padding-left: 14px !important; }
+.od-table thead th:last-child, .od-table tbody td:last-child { padding-right: 14px !important; }
+.od-table .od-th-num, .od-table .od-td-num { width: 44px; }
+.od-ref { overflow-wrap: anywhere; }
+@media (max-width: 1600px) { .od-grid { grid-template-columns: minmax(0, 1fr) 300px; } }
+@media (max-width: 1180px) { .od-grid { grid-template-columns: 1fr; } }
+
+/* ---- Destructive triggers in a page header (« Annuler la commande », « Supprimer »)
+   are quiet red-outline buttons; the solid red is kept for the confirm inside the dialog. */
+.od-btn.od-btn--ghost.od-btn--danger {
+  background: #fff; color: var(--clr-danger-text);
+  box-shadow: 0 0 0 1px var(--clr-danger-border), 0 1px 1px rgba(0, 0, 0, 0.04);
+}
+.od-btn.od-btn--ghost.od-btn--danger:hover:enabled, a.od-btn.od-btn--ghost.od-btn--danger:hover {
+  background: var(--clr-danger-bg); color: var(--clr-danger-text);
+  box-shadow: 0 0 0 1px var(--clr-danger), 0 1px 1px rgba(0, 0, 0, 0.04);
+}
+.od-btn.od-btn--ghost.od-btn--danger svg { color: var(--clr-danger); }
+.od-btn.od-btn--ghost.od-btn--danger:disabled:hover { background: #fff; color: var(--clr-danger-text); }
+
+/* ---- Breathing room: a search box or a page notice right above a card */
+.rl-page > .rt-search, .rl-page > .ga-search { margin-bottom: 16px; }
+.rl-page > .nc-error, .rl-page > .sav-hint, .rl-page > .od-note { margin-bottom: 12px; }
+
+/* ---- Password pages (no brand panel): a centred card on the full page tint, instead of
+   a 520 px grey strip in the middle of a white page. */
+.auth-page--single { background: #F3F5FA; min-height: 100vh; }
+.auth-page--single .auth-panel { background: transparent; max-width: none; }
+.auth-page--single .auth-card {
+  max-width: 440px; padding: 32px 32px 28px; background: #fff;
+  border: 1px solid var(--border-card); border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(26, 31, 54, 0.04), 0 12px 32px -16px rgba(26, 31, 54, 0.18);
+}
+.auth-page--single .auth-card-logo { display: inline-flex; }
+@media (max-width: 480px) { .auth-page--single .auth-card { padding: 24px 20px; border-radius: 12px; } }
+
+/* ---- Garage portal: the garage's name reads in full (two lines when long), the bell
+   keeps its corner, and a page subtitle sits under its title like in the staff space. */
+.gp-brand { align-items: flex-start; }
+.gp-brand-icon { margin-top: 2px; }
+.gp-brand-text { flex: 1 1 auto; }
+.gp-brand-name { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3; overflow-wrap: anywhere; }
+.gp-brand-sub { white-space: nowrap; }
+.gp-header:not(.gp-header--row) { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 0; }
+@media (max-width: 760px) {
+  .gp-brand { align-items: center; }
+  .gp-brand-icon { margin-top: 0; }
+  .gp-brand-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* ---- Garage account file: the « Relevé de compte » grid grew to its widest table (822 px on
+   a phone, the balance cut off); the columns may shrink and that table scrolls in its wrapper. */
+.gp-statement { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+@media (max-width: 900px) { .gp-statement { grid-template-columns: minmax(0, 1fr); } }
+.gp-ledger-row strong { white-space: nowrap; }
+
+/* ---- Order page: « Changer le destinataire » stays one link, aligned right of the label */
+.od-info-head { flex-wrap: wrap; row-gap: 4px; }
+.od-info-head .od-link-btn { margin-left: auto; white-space: nowrap; }
+
+@media (max-width: 767px) {
+  .dashboard-section-heading { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .rl-header-actions, .rc-header-actions, .rt-header-actions, .dashboard-header-right, .stk-header-actions, .gp-header-actions, .tf-header-actions { justify-content: flex-start; margin-left: 0; }
+}
+
+/* ---- A search box sized for a header row (flex-basis 320px) became 320 px TALL inside a
+   column form (« Retour / remboursement comptoir »). In a column it takes its own height. */
+.od-field > :is(.rt-search, .ga-search, .tf-search, .cl-search, .stk-search, .dashboard-search),
+.ga-modal :is(.rt-search, .ga-search, .tf-search, .cl-search, .stk-search, .dashboard-search) { flex: 0 0 auto; min-width: 0; }
+
+/* ---- Confirm of a destructive dialog (« Confirmer l'annulation »): red, not the purple primary */
+.od-btn.od-btn--danger-solid { background: var(--clr-danger); color: #fff; box-shadow: 0 0 0 1px #C4123A, 0 1px 1px rgba(0, 0, 0, 0.08); }
+.od-btn.od-btn--danger-solid:hover:enabled { background: #C8173C; color: #fff; }
+.od-btn.od-btn--danger-solid:disabled:hover { background: var(--clr-danger); }
+
+/* ---- Empty tables: muted text under a light inbox icon (the generic td colour won before) */
+td:is(.rc-empty-cell, .stk-empty) { color: var(--text-muted) !important; font-weight: 500 !important; }
+td:is(.rc-empty-cell, .stk-empty)::before {
+  content: ""; display: block; width: 28px; height: 28px; margin: 0 auto 10px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 24 24' fill='none' stroke='%23A3ACB9' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='22 12 16 12 14 15 10 15 8 12 2 12'/%3E%3Cpath d='M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* ---- « ⋯ » row menu (components/ui/RowMenu): rare row actions out of the way */
+.row-menu-btn {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 30px; height: 30px; padding: 0; cursor: pointer;
+  border: 0; border-radius: var(--radius-control); background: #fff; color: var(--text-secondary);
+  box-shadow: var(--shadow-btn);
+}
+.row-menu-btn:hover:enabled, .row-menu-btn[aria-expanded="true"] { background: var(--bg-hover); color: var(--text-primary); }
+.row-menu-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.row-menu-btn svg { width: 16px; height: 16px; }
+.row-menu {
+  position: fixed; z-index: 70; min-width: 220px; padding: 6px;
+  background: #fff; border: 1px solid var(--border-card); border-radius: 10px; box-shadow: var(--shadow-pop);
+}
+.row-menu-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; cursor: pointer;
+  border: 0; border-radius: 6px; background: transparent; text-align: left;
+  font: inherit; font-size: 13.5px; font-weight: 500; color: var(--text-primary);
+}
+.row-menu-item svg { width: 15px; height: 15px; color: var(--text-muted); flex-shrink: 0; }
+.row-menu-item:hover:enabled { background: var(--bg-hover); }
+.row-menu-item:disabled { opacity: 0.5; cursor: not-allowed; }
+.row-menu-item--danger { color: var(--clr-danger-text); }
+.row-menu-item--danger svg { color: var(--clr-danger); }
+.row-menu-item--danger:hover:enabled { background: var(--clr-danger-bg); }
+.admin-row-actions { display: flex; width: 100%; justify-content: flex-end; flex-wrap: nowrap; align-items: center; }
+/* the generic « .dashboard-main table:not(…)… thead th { text-align: left } » outranks any class */
+th.rl-th-actions { text-align: right !important; }
+
+/* ---- Hints and notes that open with an icon keep it on the text line */
+:is(.st-cmd-hint, .od-statut-sub, .rl-muted, .sav-hint) > svg { display: inline-block; vertical-align: -2px; margin-right: 4px; width: 13px; height: 13px; }
+@media (max-width: 767px) {
+  .rl-header-left, .dashboard-header-left, .rt-title-wrap, .rc-header > div:first-child, .stk-header > div:first-child { flex: 1 1 100%; min-width: 0; max-width: 100%; }
+}
+
+/* ---- Phones: action rows wrap instead of running off the screen, KPI tiles go two by two
+   so the page content starts higher. */
+.od-title-actions { flex-wrap: wrap; }
+@media (max-width: 640px) {
+  .ga-stats, .stk-stats, .rt-stats, .rl-stats, .sav-kpis, .tf-kpis, .rp-kpis, .gp-stats, .stats-grid, .lv-stats, .av-summary, .cx-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+  }
+  .ga-stat, .stk-stat, .rt-stat, .rl-stat, .sav-kpi, .tf-kpi, .gp-stat, .stat-card, .av-sum-card { min-height: 0; padding: 12px; }
+  :is(.ga-stat, .stk-stat, .rt-stat, .rl-stat, .sav-kpi, .tf-kpi, .gp-stat, .stat-card, .av-sum-card) :is(.ga-stat-icon, .stk-stat-icon, .rt-stat-icon, .rl-stat-icon, .tf-kpi-icon, .cl-kpi-icon, .stat-icon-wrap, .av-sum-icon, .sav-kpi-icon) {
+    top: 8px; right: 8px; width: 24px; height: 24px;
+  }
+  :is(.ga-stat-value, .stk-stat-value, .rt-stat-value, .rl-stat-value, .sav-kpi-value, .tf-kpi-value, .gp-stat-value, .stat-value, .av-sum-value) { font-size: 20px; }
+  :is(.ga-stat-label, .stk-stat-label, .rt-stat-label, .rl-stat-label, .sav-kpi-label, .tf-kpi-label, .gp-stat-label, .stat-label, .av-sum-label) { font-size: 12.5px; padding-right: 28px; }
+  .stk-card-head { flex-wrap: wrap; }
+  .stk-card-titles { flex: 1 1 100%; }
+}

@@ -48,7 +48,7 @@ import type { CreateOrderPayload } from "@/lib/types/api";
 import { QuickAddDone, QuickAddModal, useQuickAdd } from "@/components/orders/QuickAdd";
 import { clampMoney, eur, netUnit, receptionChoices, REGLEMENT_LABEL, todayISO, type PourQui, type Reglement } from "@/lib/order-form";
 import { printTicket as printTicketPage } from "@/lib/print-ticket";
-import { paymentTermsLabel } from "@/lib/constants/enums";
+import { canalLabel, paymentTermsLabel } from "@/lib/constants/enums";
 import { PhoneHint } from "@/components/ui/PhoneHint";
 import { SupplierCartChecklist, cartSuppliersOf, type CartSupplier } from "@/components/orders/SupplierCartChecklist";
 import { duplicateMessage, findDuplicate, type DuplicateCandidate } from "@/lib/data/client-duplicates";
@@ -1187,7 +1187,7 @@ export default function NouvelleCommandePage() {
               <select value={canalVente} onChange={(e) => setCanalVente(e.target.value)}>
                 {CANAUX.map((c) => (
                   <option key={c} value={c}>
-                    {c}
+                    {canalLabel(c)}
                   </option>
                 ))}
               </select>

@@ -78,7 +78,7 @@ export default function GarageHomePage() {
   return (
     <div className="gp-page">
       <header className="gp-header">
-        <h1 className="gp-title">Bonjour {profile?.display_name ?? ""} 👋</h1>
+        <h1 className="gp-title">Bonjour {profile?.display_name ?? ""}</h1>
         <p className="gp-subtitle">
           Bienvenue dans votre espace garagiste — commandez vos pièces et suivez
           vos retours en ligne.

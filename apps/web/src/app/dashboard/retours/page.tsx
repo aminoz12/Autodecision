@@ -176,6 +176,22 @@ async function loadOrderAccount(sb: SupabaseClient, orderId: string): Promise<{ 
   }
 }
 
+/** How a return type reads on screen (the database keeps the code). */
+const RETURN_TYPE_LABEL: Record<string, string> = {
+  RETOURNABLE: "Retournable",
+  NON_RETOURNABLE: "Non retournable",
+  RETOUR_IMPOSSIBLE: "Retour impossible",
+  CONSIGNE: "Consigne",
+  DELAI_DEPASSE: "Délai dépassé",
+};
+const RETURN_TYPE_TONE: Record<string, string> = {
+  RETOURNABLE: "green",
+  NON_RETOURNABLE: "red",
+  RETOUR_IMPOSSIBLE: "red",
+  CONSIGNE: "amber",
+  DELAI_DEPASSE: "red",
+};
+
 export default function RetoursPage() {
   const { profile } = useAuth();
   const [rows, setRows] = useState<ReturnRow[]>([]);
@@ -726,7 +742,7 @@ export default function RetoursPage() {
               <thead>
                 <tr>
                   <th>Date</th>
-                  <th>Commande</th>
+                  <th>Retour</th>
                   <th>Client / Garage</th>
                   <th>Pièce</th>
                   <th>Motif</th>
@@ -797,7 +813,7 @@ export default function RetoursPage() {
                           );
                         })()}
                       </td>
-                      <td><span className={`rt-badge rt-badge--${row.type === "RETOURNABLE" ? "green" : "red"}`}>{row.type === "RETOURNABLE" ? "Retournable" : row.type === "NON_RETOURNABLE" ? "Non retournable" : row.type}</span></td>
+                      <td><span className={`rt-badge rt-badge--${RETURN_TYPE_TONE[row.type] ?? "gray"}`}>{RETURN_TYPE_LABEL[row.type] ?? row.type}</span></td>
                       <td><span className={`rt-badge rt-badge--${treatmentTone(row.treatment)}`}>{treatmentLabelFor(row)}</span></td>
                       <td className="rt-decote">{row.amount > 0 ? fmtMoney(row.amount) : <span className="rl-muted">—</span>}</td>
                       <td>

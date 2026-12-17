@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, CirclePlus, KeyRound, LogOut, Zap } from "lucide-react";
+import { ChevronDown, CirclePlus, KeyRound, LogOut, Menu, Zap } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -10,6 +10,7 @@ import { Toast } from "@/components/ui/Toast";
 import { GlobalSearch } from "@/components/ui/GlobalSearch";
 import { NotificationBell } from "@/components/NotificationBell";
 import { MagasinSwitcher } from "@/components/MagasinSwitcher";
+import { OPEN_SIDEBAR_EVENT } from "@/components/layout/Sidebar";
 import { loginFor } from "@/lib/spaces";
 
 const ROLE_LABEL: Record<string, string> = {
@@ -71,6 +72,15 @@ export function Topbar() {
 
   return (
     <header className="topbar">
+      <button
+        type="button"
+        className="topbar-menu-btn"
+        aria-label="Ouvrir le menu"
+        aria-controls="dashboard-sidebar"
+        onClick={() => window.dispatchEvent(new Event(OPEN_SIDEBAR_EVENT))}
+      >
+        <Menu />
+      </button>
       <div className="topbar-search">
         <GlobalSearch />
       </div>

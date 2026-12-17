@@ -12,7 +12,6 @@ import {
   FileText,
   LayoutDashboard,
   LifeBuoy,
-  Menu,
   PackageCheck,
   Receipt,
   Route,
@@ -119,6 +118,9 @@ const adminGroup: NavGroup = {
 function readSidebarState(): boolean {
   return document.documentElement.getAttribute("data-sidebar") === "collapsed";
 }
+/** Phones and tablets: the top bar's menu button opens the drawer. */
+export const OPEN_SIDEBAR_EVENT = "sidebar:open";
+
 function subscribeSidebarState(onChange: () => void): () => void {
   const observer = new MutationObserver(onChange);
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-sidebar"] });
@@ -160,6 +162,22 @@ export function Sidebar() {
       /* private mode: the choice just isn't remembered */
     }
   }
+
+  useEffect(() => {
+    const open = () => setMobileOpen(true);
+    window.addEventListener(OPEN_SIDEBAR_EVENT, open);
+    return () => window.removeEventListener(OPEN_SIDEBAR_EVENT, open);
+  }, []);
+
+  // The drawer closes on Escape, like the other overlays.
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [mobileOpen]);
 
   useEffect(() => {
     if (!profile?.organization_id) return;
@@ -235,26 +253,6 @@ export function Sidebar() {
 
   return (
     <>
-      {/* Mobile hamburger */}
-      <div className="sidebar-mobile-header">
-        <div className="sidebar-brand-mini">
-          <span className="sidebar-brand-icon-new sidebar-brand-icon-new--sm">
-            <Store className="h-4 w-4" />
-          </span>
-          <span>{brand}</span>
-        </div>
-        <button
-          type="button"
-          className="sidebar-mobile-toggle"
-          aria-label="Menu"
-          aria-expanded={mobileOpen}
-          aria-controls="dashboard-sidebar"
-          onClick={() => setMobileOpen(true)}
-        >
-          <Menu className="h-5 w-5" />
-        </button>
-      </div>
-
       {/* Sidebar */}
       <aside id="dashboard-sidebar" className={cn("sidebar", mobileOpen ? "sidebar--open" : "")}>
         {/* Desktop: fold the menu into an icon rail (the choice is remembered) */}

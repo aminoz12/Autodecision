@@ -34,6 +34,7 @@ import { AdminGate } from "@/components/auth/AdminGate";
 import { loadAdminLeaveBoard } from "@/lib/data/espace";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { TableSkeleton } from "@/components/ui/TableSkeleton";
+import { RowMenu } from "@/components/ui/RowMenu";
 import { Toast } from "@/components/ui/Toast";
 import { MagasinSwitcher } from "@/components/MagasinSwitcher";
 import { createClient } from "@/lib/supabase/client";
@@ -546,7 +547,7 @@ function AdminContent() {
                       <th>Code tablette</th>
                       <th>Dernière connexion</th>
                       <th>Créé le</th>
-                      <th className="rl-th-center">Actions</th>
+                      <th className="rl-th-actions">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -568,7 +569,7 @@ function AdminContent() {
                           <td className="rl-muted-strong">{m.lastSignIn ? fmtDateTime(m.lastSignIn) : "Jamais"}</td>
                           <td className="rl-muted-strong">{frDate(m.createdAt)}</td>
                           <td className="rl-th-center">
-                            <div className="rc-actions" style={{ justifyContent: "center" }}>
+                            <div className="rc-actions admin-row-actions">
                               <button
                                 type="button"
                                 className="rc-act rc-act--quiet"
@@ -579,61 +580,64 @@ function AdminContent() {
                                 <Tablet className="h-3.5 w-3.5" />
                                 {pins.has(m.userId) ? "Changer le code" : "Code tablette"}
                               </button>
-                              {pins.has(m.userId) && (
+                              {!m.isSelf && (
                                 <button
                                   type="button"
                                   className="rc-act rc-act--quiet"
                                   disabled={busy !== null}
-                                  onClick={() => {
-                                    if (window.confirm(`Retirer le code tablette de ${m.name} ? Il ne pourra plus pointer sur la tablette.`)) {
-                                      void run(`pin-${m.userId}`, () => clearStaffPin(supabase, m.userId).then(loadPins), "Code tablette retiré.");
-                                    }
-                                  }}
+                                  onClick={() => openStaffPassword(m)}
                                 >
-                                  {busy === `pin-${m.userId}` ? <Loader2 className="h-3.5 w-3.5 nc-spin" /> : <X className="h-3.5 w-3.5" />}
-                                  Retirer le code
+                                  <KeyRound className="h-3.5 w-3.5" />
+                                  Mot de passe
                                 </button>
                               )}
-                              {!m.isSelf && (
-                                <>
-                                  <button
-                                    type="button"
-                                    className="rc-act rc-act--quiet"
-                                    disabled={busy !== null}
-                                    onClick={() => openStaffPassword(m)}
-                                  >
-                                    <KeyRound className="h-3.5 w-3.5" />
-                                    Mot de passe
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="rc-act rc-act--quiet"
-                                    disabled={busy !== null}
-                                    onClick={() =>
-                                      run(
-                                        `role-${m.userId}`,
-                                        () => changeStaffRole(m.userId, m.role === "ADMIN" ? "CAISSIER" : "ADMIN").then(() => undefined),
-                                        "Rôle mis à jour.",
-                                      )
-                                    }
-                                  >
-                                    {busy === `role-${m.userId}` ? <Loader2 className="h-3.5 w-3.5 nc-spin" /> : <ShieldCheck className="h-3.5 w-3.5" />}
-                                    {m.role === "ADMIN" ? "Passer caissier" : "Passer admin"}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="rc-act rc-act--nonrecu"
-                                    disabled={busy !== null}
-                                    onClick={() => {
-                                      if (window.confirm(`Supprimer l'accès de ${m.name} ? Cette action est définitive.`)) {
-                                        void run(`del-${m.userId}`, () => deleteAccess(m.userId).then(() => undefined), "Accès supprimé.");
-                                      }
-                                    }}
-                                  >
-                                    {busy === `del-${m.userId}` ? <Loader2 className="h-3.5 w-3.5 nc-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
-                                    Supprimer
-                                  </button>
-                                </>
+                              {(busy === `pin-${m.userId}` || busy === `role-${m.userId}` || busy === `del-${m.userId}`) && (
+                                <Loader2 className="h-3.5 w-3.5 nc-spin" aria-label="En cours" />
+                              )}
+                              {(pins.has(m.userId) || !m.isSelf) && (
+                                <RowMenu
+                                  label={`Plus d'actions pour ${m.name}`}
+                                  disabled={busy !== null}
+                                  items={[
+                                    ...(pins.has(m.userId)
+                                      ? [
+                                          {
+                                            label: "Retirer le code tablette",
+                                            icon: <X className="h-3.5 w-3.5" />,
+                                            onSelect: () => {
+                                              if (window.confirm(`Retirer le code tablette de ${m.name} ? Il ne pourra plus pointer sur la tablette.`)) {
+                                                void run(`pin-${m.userId}`, () => clearStaffPin(supabase, m.userId).then(loadPins), "Code tablette retiré.");
+                                              }
+                                            },
+                                          },
+                                        ]
+                                      : []),
+                                    ...(!m.isSelf
+                                      ? [
+                                          {
+                                            label: m.role === "ADMIN" ? "Passer caissier" : "Passer admin",
+                                            icon: <ShieldCheck className="h-3.5 w-3.5" />,
+                                            onSelect: () =>
+                                              void run(
+                                                `role-${m.userId}`,
+                                                () => changeStaffRole(m.userId, m.role === "ADMIN" ? "CAISSIER" : "ADMIN").then(() => undefined),
+                                                "Rôle mis à jour.",
+                                              ),
+                                          },
+                                          {
+                                            label: "Supprimer l'accès",
+                                            icon: <Trash2 className="h-3.5 w-3.5" />,
+                                            danger: true,
+                                            onSelect: () => {
+                                              if (window.confirm(`Supprimer l'accès de ${m.name} ? Cette action est définitive.`)) {
+                                                void run(`del-${m.userId}`, () => deleteAccess(m.userId).then(() => undefined), "Accès supprimé.");
+                                              }
+                                            },
+                                          },
+                                        ]
+                                      : []),
+                                  ]}
+                                />
                               )}
                             </div>
                           </td>

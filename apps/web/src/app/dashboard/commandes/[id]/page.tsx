@@ -32,6 +32,7 @@ import { printTicket } from "@/lib/print-ticket";
 import { RETURN_CONDITIONS_TEXT } from "@/lib/return-conditions";
 import { createClient } from "@/lib/supabase/client";
 import { workflowLabel } from "@/lib/data/dashboard";
+import { canalLabel } from "@/lib/constants/enums";
 import {
   cancelOrder,
   loadOrderDetail,
@@ -467,7 +468,7 @@ export default function OrderDetailPage() {
             </span>
             <span className="od-meta-item">
               <Package className="h-4 w-4" />
-              Canal : {order.canal}
+              Canal : {canalLabel(order.canal)}
             </span>
           </div>
         </div>
@@ -603,7 +604,7 @@ export default function OrderDetailPage() {
                 <thead>
                   <tr>
                     <th className="od-th-num">#</th>
-                    <th>Référence / Désignation</th>
+                    <th>Pièce</th>
                     <th>Origine</th>
                     <th>Statut</th>
                     <th className="od-th-right">PU</th>
@@ -716,12 +717,12 @@ export default function OrderDetailPage() {
                                   Remis {l.handedOver}/{l.quantity}
                                 </span>
                               ) : l.handedOver > 0 ? (
-                                <span className="rc-statut rc-statut--reliquat">
-                                  Remis {l.handedOver}/{l.quantity} · reste {remaining}
+                                <span className="rc-statut rc-statut--reliquat" title={`Reste ${remaining} à remettre`}>
+                                  Remis {l.handedOver}/{l.quantity}
                                 </span>
                               ) : (
-                                <span className="rc-statut rc-statut--attente">
-                                  Non remis · {l.quantity} à remettre
+                                <span className="rc-statut rc-statut--attente" title={`${l.quantity} à remettre`}>
+                                  Non remis · 0/{l.quantity}
                                 </span>
                               )}
                               <button
