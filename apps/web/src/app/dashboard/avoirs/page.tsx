@@ -359,7 +359,7 @@ export default function AvoirsPage() {
                 <th className="av-th-right">Reste</th>
                 <th>Statut</th>
                 <th>Échéance</th>
-                <th className="rc-th-center">Actions</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>

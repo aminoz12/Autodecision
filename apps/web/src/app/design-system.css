@@ -2111,6 +2111,10 @@ td:is(.rc-empty-cell, .stk-empty)::before {
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 24 24' fill='none' stroke='%23A3ACB9' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='22 12 16 12 14 15 10 15 8 12 2 12'/%3E%3Cpath d='M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
+/* a cell that brings its own icon (spinner, list…) keeps it on the text line, without the inbox */
+td:is(.rc-empty-cell, .stk-empty):has(> svg)::before { content: none; }
+td:is(.rc-empty-cell, .stk-empty) > svg { display: inline-block; vertical-align: -4px; margin-right: 6px; }
+
 /* ---- « ⋯ » row menu (components/ui/RowMenu): rare row actions out of the way */
 .row-menu-btn {
   display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
@@ -2137,8 +2141,12 @@ td:is(.rc-empty-cell, .stk-empty)::before {
 .row-menu-item--danger svg { color: var(--clr-danger); }
 .row-menu-item--danger:hover:enabled { background: var(--clr-danger-bg); }
 .admin-row-actions { display: flex; width: 100%; justify-content: flex-end; flex-wrap: nowrap; align-items: center; }
-/* the generic « .dashboard-main table:not(…)… thead th { text-align: left } » outranks any class */
-th.rl-th-actions { text-align: right !important; }
+
+/* ---- Column headers follow their cells. The generic « thead th { text-align: left } » of the
+   TABLES block is a chain of :not() that outranks any class, so « Qté », « Reste », « Actions »…
+   sat on the left above centred or right-aligned values. */
+:is(.dashboard-main, .gp-main) thead th:is(.stk-th-center, .rc-th-center, .rl-th-center, .od-th-center, .rc-th-check, .ac-check, .tf-th-supplier, .tf-th-nb) { text-align: center !important; }
+:is(.dashboard-main, .gp-main) thead th:is(.av-th-right, .od-th-right, .rl-th-actions) { text-align: right !important; }
 
 /* ---- Hints and notes that open with an icon keep it on the text line */
 :is(.st-cmd-hint, .od-statut-sub, .rl-muted, .sav-hint) > svg { display: inline-block; vertical-align: -2px; margin-right: 4px; width: 13px; height: 13px; }

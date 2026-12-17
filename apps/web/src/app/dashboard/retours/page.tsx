@@ -749,7 +749,7 @@ export default function RetoursPage() {
                   <th>Type</th>
                   <th>Traitement</th>
                   <th className="rl-th-center">Montant</th>
-                  <th className="rl-th-center">Actions</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
