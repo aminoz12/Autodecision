@@ -7,15 +7,14 @@ import "./globals.css";
 import "./design-system.css";
 import "./workspace-theme.css";
 
-// Inter (variable), self-hosted from ./fonts so builds never depend on Google.
-// Exposed as --font-inter (see --font-main in globals.css).
-const inter = localFont({
+// Manrope (variable), self-hosted from ./fonts so builds never depend on Google.
+const manrope = localFont({
   src: [
-    { path: "./fonts/inter-latin.woff2", weight: "100 900", style: "normal" },
-    { path: "./fonts/inter-latin-ext.woff2", weight: "100 900", style: "normal" },
+    { path: "./fonts/manrope-latin.woff2", weight: "200 800", style: "normal" },
+    { path: "./fonts/manrope-latin-ext.woff2", weight: "200 800", style: "normal" },
   ],
   display: "swap",
-  variable: "--font-inter",
+  variable: "--font-manrope",
 });
 
 export const metadata: Metadata = {
@@ -28,7 +27,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#111629",
+  themeColor: "#F7F8FC",
   width: "device-width",
   initialScale: 1,
 };
@@ -42,7 +41,7 @@ export default function RootLayout({
     <html
       lang="fr"
       translate="no"
-      className={`notranslate ${inter.variable}`}
+      className={`notranslate ${manrope.variable}`}
       suppressHydrationWarning
     >
       <body>

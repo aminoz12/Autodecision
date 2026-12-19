@@ -39,3 +39,6 @@ apps/web/public/Audit/
 
 # dump of the legacy Google Sheet: real customers (names, mobiles, plates) — local only, never commit
 docs/legacy-sheet/
+
+# local screenshot harness output
+.tmp-ui-check/
