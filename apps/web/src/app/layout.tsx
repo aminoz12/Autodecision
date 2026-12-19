@@ -5,6 +5,7 @@ import { ErrorReporter } from "@/components/providers/ErrorReporter";
 import { ThemeInitializer } from "@/components/theme/ThemeToggle";
 import "./globals.css";
 import "./design-system.css";
+import "./workspace-theme.css";
 
 // Inter (variable), self-hosted from ./fonts so builds never depend on Google.
 // Exposed as --font-inter (see --font-main in globals.css).
@@ -27,7 +28,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#635BFF",
+  themeColor: "#111629",
   width: "device-width",
   initialScale: 1,
 };
